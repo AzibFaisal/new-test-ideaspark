@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>IdeaSpark — Generate Ideas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="js/examples.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #11111a; --surface2: #18182a; --surface3: #1e1e30;
+      --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+      --text: #f0eeff; --muted: #7a7a99;
+      --crazy: #ff4d6d; --cosmic: #7b5ea7; --tested: #00c49a; --sneaky: #f5a623;
+      --accent: #6c63ff;
+    }
+    html, body { height: 100%; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; display: flex; flex-direction: column; }
+
+    /* ── HEADER ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.7rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,15,0.95);
+      backdrop-filter: blur(20px);
+      flex-shrink: 0; z-index: 100; gap: 1rem;
+    }
+    .header-left { display: flex; align-items: center; gap: 0.9rem; flex-shrink: 0; }
+    .back-btn {
+      display: flex; align-items: center; gap: 0.4rem;
+      color: var(--muted); text-decoration: none; font-size: 0.82rem;
+      padding: 0.35rem 0.75rem; border-radius: 7px;
+      border: 1px solid var(--border); transition: background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .back-btn:hover { background: var(--surface2); color: var(--text); }
+    .header-logo {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.15rem;
+      background: linear-gradient(135deg, #6c63ff, #ff4d6d);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    /* ── API KEY ROW (center of header) ── */
+    .api-key-row {
+      display: flex; align-items: center; gap: 0.5rem;
+      flex: 1; max-width: 560px; margin: 0 auto;
+    }
+    .api-provider-select {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 8px; padding: 0.4rem 0.6rem;
+      color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.78rem;
+      outline: none; cursor: pointer; flex-shrink: 0;
+    }
+    .api-provider-select option { background: var(--surface2); }
+    .api-key-input-wrap { position: relative; flex: 1; }
+    .api-key-field {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 8px; padding: 0.4rem 2.2rem 0.4rem 0.75rem;
+      color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.82rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .api-key-field::placeholder { color: var(--muted); }
+    .api-key-field:focus { border-color: rgba(108,99,255,0.5); }
+    .api-key-field.saved { border-color: rgba(0,196,154,0.5); }
+    .eye-btn {
+      position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      font-size: 0.85rem; padding: 0.1rem;
+    }
+    .api-save-btn {
+      background: var(--accent); border: none; border-radius: 8px;
+      padding: 0.4rem 0.9rem; color: #fff;
+      font-family: 'Inter', sans-serif; font-weight: 600; font-size: 0.78rem;
+      cursor: pointer; transition: opacity 0.2s; white-space: nowrap; flex-shrink: 0;
+    }
+    .api-save-btn:hover { opacity: 0.85; }
+    .api-status { font-size: 0.72rem; flex-shrink: 0; white-space: nowrap; }
+    .api-status.ok  { color: var(--tested); }
+    .api-status.bad { color: var(--crazy); }
+
+    /* ── HEADER RIGHT ── */
+    .header-right { display: flex; align-items: center; gap: 0.8rem; flex-shrink: 0; }
+    .mode-pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.3rem 0.75rem; border-radius: 100px;
+      font-size: 0.75rem; font-weight: 600; border: 1px solid;
+      cursor: pointer; transition: opacity 0.2s; white-space: nowrap;
+    }
+    .mode-pill:hover { opacity: 0.75; }
+    .mode-pill.crazy  { background: rgba(255,77,109,0.1);  border-color: rgba(255,77,109,0.3);  color: var(--crazy); }
+    .mode-pill.cosmic { background: rgba(123,94,167,0.12); border-color: rgba(123,94,167,0.35); color: #b39ddb; }
+    .mode-pill.tested { background: rgba(0,196,154,0.1);   border-color: rgba(0,196,154,0.3);   color: var(--tested); }
+    .mode-pill.sneaky { background: rgba(245,166,35,0.1);  border-color: rgba(245,166,35,0.3);  color: var(--sneaky); }
+    .new-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.78rem; font-family: 'Inter', sans-serif; }
+    .new-btn:hover { color: var(--text); }
+
+    /* ── LAYOUT ── */
+    .chat-layout { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: 250px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
+    .sidebar-title { padding: 0.9rem 1.1rem 0.5rem; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+    .mode-list { padding: 0 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; }
+    .mode-btn { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 9px; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--muted); font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 500; text-align: left; width: 100%; transition: all 0.2s; }
+    .mode-btn:hover { background: var(--surface2); color: var(--text); }
+    .mode-btn.active-crazy  { background: rgba(255,77,109,0.08);  border-color: rgba(255,77,109,0.2);  color: var(--crazy); }
+    .mode-btn.active-cosmic { background: rgba(123,94,167,0.1);   border-color: rgba(123,94,167,0.25); color: #b39ddb; }
+    .mode-btn.active-tested { background: rgba(0,196,154,0.08);   border-color: rgba(0,196,154,0.2);   color: var(--tested); }
+    .mode-btn.active-sneaky { background: rgba(245,166,35,0.08);  border-color: rgba(245,166,35,0.2);  color: var(--sneaky); }
+    .mode-btn .count { margin-left: auto; font-size: 0.68rem; background: var(--surface3); padding: 0.12rem 0.4rem; border-radius: 100px; color: var(--muted); }
+    .sidebar-divider { margin: 0.7rem 1.1rem; border: none; border-top: 1px solid var(--border); }
+    .sidebar-section { padding: 0 1.1rem; overflow-y: auto; flex: 1; }
+    .sidebar-section-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; margin-bottom: 0.6rem; }
+    .example-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem; margin-bottom: 0.5rem; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+    .example-card:hover { background: var(--surface3); border-color: rgba(108,99,255,0.3); }
+    .example-brand { font-size: 0.72rem; font-weight: 600; color: var(--accent); margin-bottom: 0.25rem; }
+    .example-text { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+    .refresh-btn { display: flex; align-items: center; gap: 0.4rem; background: none; border: none; color: var(--muted); font-size: 0.72rem; cursor: pointer; padding: 0.35rem 0; font-family: 'Inter', sans-serif; transition: color 0.2s; }
+    .refresh-btn:hover { color: var(--text); }
+
+    /* ── CHAT MAIN ── */
+    .chat-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .messages { flex: 1; overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.2rem; scroll-behavior: smooth; }
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* ── MCQ ONBOARDING OVERLAY ── */
+    .mcq-overlay {
+      position: absolute; inset: 0; z-index: 50;
+      background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2rem; overflow-y: auto;
+    }
+    .mcq-overlay.hidden { display: none; }
+    .mcq-box { width: 100%; max-width: 580px; }
+    .mcq-progress-bar { height: 3px; background: var(--surface2); border-radius: 3px; margin-bottom: 2rem; overflow: hidden; }
+    .mcq-progress-fill { height: 100%; background: linear-gradient(90deg, #6c63ff, #ff4d6d); border-radius: 3px; transition: width 0.4s ease; }
+    .mcq-step-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 0.5rem; }
+    .mcq-question { font-family: 'Syne', sans-serif; font-weight: 700; font-size: clamp(1.2rem, 3vw, 1.6rem); margin-bottom: 0.5rem; line-height: 1.3; }
+    .mcq-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.6rem; line-height: 1.5; }
+    .mcq-options { display: grid; gap: 0.65rem; }
+    .mcq-options.two-col { grid-template-columns: 1fr 1fr; }
+    .mcq-opt {
+      background: var(--surface); border: 1.5px solid var(--border2);
+      border-radius: 12px; padding: 0.9rem 1.1rem;
+      cursor: pointer; text-align: left; width: 100%;
+      font-family: 'Inter', sans-serif; color: var(--text);
+      transition: all 0.18s; display: flex; align-items: center; gap: 0.75rem;
+    }
+    .mcq-opt:hover { border-color: rgba(108,99,255,0.5); background: var(--surface2); }
+    .mcq-opt.selected { border-color: var(--accent); background: rgba(108,99,255,0.12); }
+    .mcq-opt .opt-emoji { font-size: 1.3rem; flex-shrink: 0; }
+    .mcq-opt .opt-text { font-size: 0.88rem; font-weight: 500; }
+    .mcq-opt .opt-sub  { font-size: 0.75rem; color: var(--muted); margin-top: 0.1rem; }
+    .mcq-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.6rem; }
+    .mcq-back-btn { background: none; border: 1px solid var(--border2); border-radius: 8px; padding: 0.55rem 1.1rem; color: var(--muted); font-family: 'Inter', sans-serif; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+    .mcq-back-btn:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+    .mcq-next-btn { background: var(--accent); border: none; border-radius: 8px; padding: 0.6rem 1.6rem; color: #fff; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: opacity 0.2s, transform 0.15s; }
+    .mcq-next-btn:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
+    .mcq-next-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+    .mcq-skip { font-size: 0.75rem; color: var(--muted); cursor: pointer; text-decoration: underline; }
+    .mcq-skip:hover { color: var(--text); }
+
+    /* ── WELCOME ── */
+    .welcome-state { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; padding: 2rem; gap: 1.2rem; }
+    .welcome-icon { font-size: 3rem; line-height: 1; }
+    .welcome-state h2 { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .welcome-state p { color: var(--muted); font-size: 0.88rem; max-width: 400px; line-height: 1.6; }
+    .starter-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; max-width: 480px; }
+    .chip { background: var(--surface); border: 1px solid var(--border2); border-radius: 100px; padding: 0.45rem 0.9rem; font-size: 0.8rem; cursor: pointer; color: var(--text); transition: background 0.2s, border-color 0.2s; font-family: 'Inter', sans-serif; }
+    .chip:hover { background: var(--surface2); border-color: rgba(108,99,255,0.35); }
+
+    /* ── MESSAGE BUBBLES ── */
+    .msg { display: flex; flex-direction: column; max-width: 760px; width: 100%; margin: 0 auto; }
+    .msg.user { align-items: flex-end; }
+    .msg.assistant { align-items: flex-start; }
+    .msg-meta { font-size: 0.7rem; color: var(--muted); margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.4rem; }
+    .bubble { padding: 0.9rem 1.1rem; border-radius: 14px; line-height: 1.65; font-size: 0.9rem; max-width: 100%; }
+    .msg.user .bubble { background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.25); border-radius: 14px 14px 4px 14px; }
+    .msg.assistant .bubble { background: var(--surface); border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; }
+    .bubble h3 { font-family: 'Syne', sans-serif; font-size: 0.97rem; font-weight: 700; margin: 0.9rem 0 0.4rem; color: var(--text); }
+    .bubble h3:first-child { margin-top: 0; }
+    .bubble p { margin-bottom: 0.5rem; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble strong { color: var(--text); font-weight: 600; }
+    .bubble ul, .bubble ol { padding-left: 1.2rem; margin: 0.35rem 0 0.5rem; }
+    .bubble li { margin-bottom: 0.25rem; color: var(--muted); }
+    .bubble li strong { color: var(--text); }
+    .bubble code { background: var(--surface2); padding: 0.12rem 0.35rem; border-radius: 4px; font-size: 0.82em; color: #a89fff; }
+    .bubble hr { border: none; border-top: 1px solid var(--border); margin: 0.7rem 0; }
+
+    /* ── STEP CARDS inside bubble ── */
+    .step-cards { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.7rem 0; }
+    .step-card-item { background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 0.75rem 1rem; display: flex; gap: 0.75rem; align-items: flex-start; }
+    .step-num-badge { background: var(--accent); color: #fff; border-radius: 6px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; font-family: 'Syne', sans-serif; }
+    .step-content { font-size: 0.85rem; color: var(--text); line-height: 1.5; }
+    .step-content strong { color: var(--text); }
+
+    /* ── TYPING ── */
+    .typing { display: flex; gap: 5px; padding: 0.9rem 1.1rem; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+    /* ── INPUT ── */
+    .input-area { padding: 0.8rem 1.2rem 1rem; border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+    .input-bar { display: flex; gap: 0.6rem; align-items: flex-end; background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 0.55rem 0.65rem; transition: border-color 0.2s; max-width: 780px; margin: 0 auto; }
+    .input-bar:focus-within { border-color: rgba(108,99,255,0.4); }
+    #userInput { flex: 1; background: none; border: none; outline: none; color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.9rem; resize: none; min-height: 24px; max-height: 150px; line-height: 1.5; padding: 0.15rem 0.25rem; }
+    #userInput::placeholder { color: var(--muted); }
+    #userInput::-webkit-scrollbar { display: none; }
+    .send-btn { background: var(--accent); border: none; border-radius: 9px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: opacity 0.2s, transform 0.1s; color: #fff; font-size: 1rem; }
+    .send-btn:hover:not(:disabled) { opacity: 0.85; transform: scale(1.05); }
+    .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .input-hint { text-align: center; font-size: 0.68rem; color: var(--muted); margin-top: 0.4rem; }
+
+    /* ── MODE MODAL ── */
+    .mode-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; }
+    .mode-modal.open { display: flex; }
+    .mode-modal-inner { background: var(--surface); border: 1px solid var(--border2); border-radius: 20px; padding: 1.8rem; max-width: 460px; width: 90%; }
+    .mode-modal h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; margin-bottom: 0.35rem; }
+    .mode-modal p { font-size: 0.82rem; color: var(--muted); margin-bottom: 1.2rem; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .mode-opt { padding: 0.9rem; border-radius: 12px; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; text-align: left; }
+    .mode-opt h4 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem; margin: 0.3rem 0 0.25rem; }
+    .mode-opt p  { font-size: 0.75rem; color: var(--muted); line-height: 1.4; margin: 0; }
+    .mode-opt.crazy  { background: rgba(255,77,109,0.06); }
+    .mode-opt.cosmic { background: rgba(123,94,167,0.08); }
+    .mode-opt.tested { background: rgba(0,196,154,0.06); }
+    .mode-opt.sneaky { background: rgba(245,166,35,0.06); }
+    .mode-opt.crazy:hover,  .mode-opt.crazy.selected  { border-color: var(--crazy); }
+    .mode-opt.cosmic:hover, .mode-opt.cosmic.selected { border-color: #7b5ea7; }
+    .mode-opt.tested:hover, .mode-opt.tested.selected { border-color: var(--tested); }
+    .mode-opt.sneaky:hover, .mode-opt.sneaky.selected { border-color: var(--sneaky); }
+    .modal-close { display: block; margin-top: 1rem; text-align: center; font-size: 0.8rem; color: var(--muted); cursor: pointer; background: none; border: none; font-family: 'Inter', sans-serif; }
+    .modal-close:hover { color: var(--text); }
+
+    /* ── API MISSING NOTICE ── */
+    .api-missing { background: rgba(255,77,109,0.07); border: 1px solid rgba(255,77,109,0.2); border-radius: 10px; padding: 0.8rem 1rem; font-size: 0.82rem; color: #ff8fa3; line-height: 1.6; text-align: center; max-width: 400px; margin: 0 auto; }
+    .api-missing a { color: var(--accent); text-decoration: none; }
+
+    /* ── COPY BUTTON ── */
+    .msg-actions { display: flex; gap: 0.4rem; margin-top: 0.6rem; flex-wrap: wrap; }
+    .action-btn {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 100px; padding: 0.3rem 0.75rem;
+      font-size: 0.72rem; color: var(--muted); cursor: pointer;
+      font-family: 'Inter', sans-serif; transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .action-btn:hover { background: var(--surface3); color: var(--text); border-color: rgba(108,99,255,0.35); }
+    .action-btn.copied { color: var(--tested); border-color: rgba(0,196,154,0.4); }
+
+    /* ── REMIX CHIPS (appear after AI response) ── */
+    .remix-chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+    .remix-chip {
+      background: transparent; border: 1px dashed var(--border2);
+      border-radius: 100px; padding: 0.3rem 0.8rem;
+      font-size: 0.72rem; color: var(--muted); cursor: pointer;
+      font-family: 'Inter', sans-serif; transition: all 0.18s;
+    }
+    .remix-chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(108,99,255,0.06); border-style: solid; }
+
+    /* ── BRIEF SUMMARY CARD ── */
+    .brief-card {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 0.5rem;
+      font-size: 0.8rem;
+    }
+    .brief-card-title { font-weight: 600; color: var(--accent); margin-bottom: 0.6rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .brief-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 1rem; }
+    .brief-item { color: var(--muted); line-height: 1.4; }
+    .brief-item strong { color: var(--text); }
+
+    /* ── HISTORY PANEL ── */
+    .history-panel {
+      position: fixed; top: 0; right: -320px; width: 310px; height: 100vh;
+      background: var(--surface); border-left: 1px solid var(--border2);
+      z-index: 200; transition: right 0.3s ease;
+      display: flex; flex-direction: column; padding: 1rem;
+      overflow-y: auto; gap: 0.5rem;
+    }
+    .history-panel.open { right: 0; }
+    .history-panel-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; margin-bottom: 0.3rem; display: flex; justify-content: space-between; align-items: center; }
+    .history-close { background: none; border: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
+    .history-empty { color: var(--muted); font-size: 0.82rem; text-align: center; padding: 2rem 0; }
+    .history-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem; cursor: pointer; transition: border-color 0.2s; }
+    .history-item:hover { border-color: rgba(108,99,255,0.35); }
+    .history-item-mode { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.25rem; }
+    .history-item-title { font-size: 0.82rem; font-weight: 600; color: var(--text); line-height: 1.4; }
+    .history-item-time { font-size: 0.68rem; color: var(--muted); margin-top: 0.3rem; }
+    .history-divider { height: 1px; background: var(--border); margin: 0.3rem 0; }
+
+
+    /* ── TIMELINE SELECTOR ── */
+    .timeline-bar {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.55rem 1.2rem; border-bottom: 1px solid var(--border);
+      background: var(--surface); flex-shrink: 0; flex-wrap: wrap;
+    }
+    .timeline-label {
+      font-size: 0.72rem; color: var(--muted); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em; white-space: nowrap;
+    }
+    .timeline-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+    .tl-chip {
+      background: transparent; border: 1px solid var(--border2);
+      border-radius: 100px; padding: 0.28rem 0.75rem;
+      font-size: 0.75rem; color: var(--muted); cursor: pointer;
+      font-family: 'Inter', sans-serif; transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .tl-chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(108,99,255,0.06); }
+    .tl-chip.active { background: rgba(108,99,255,0.15); border-color: var(--accent); color: var(--text); font-weight: 600; }
+    .tl-custom-wrap { display: flex; align-items: center; gap: 0.4rem; }
+    .tl-custom-input {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 8px; padding: 0.28rem 0.65rem;
+      color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.75rem;
+      outline: none; width: 130px; transition: border-color 0.2s;
+    }
+    .tl-custom-input:focus { border-color: rgba(108,99,255,0.5); }
+    .tl-custom-input::placeholder { color: var(--muted); }
+    .tl-set-btn {
+      background: var(--accent); border: none; border-radius: 7px;
+      padding: 0.28rem 0.7rem; color: #fff; font-family: 'Inter', sans-serif;
+      font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .tl-set-btn:hover { opacity: 0.85; }
+    .tl-display {
+      margin-left: auto; font-size: 0.72rem; color: var(--muted);
+      font-family: 'Inter', sans-serif; white-space: nowrap;
+    }
+    .tl-display span { color: var(--accent); font-weight: 600; }
+
+    /* ── MOBILE SIDEBAR TOGGLE ── */
+    .mobile-sidebar-toggle {
+      display: none; background: none; border: 1px solid var(--border2);
+      border-radius: 7px; padding: 0.3rem 0.6rem; color: var(--muted);
+      cursor: pointer; font-size: 0.82rem; font-family: 'Inter', sans-serif;
+      align-items: center; gap: 0.4rem;
+    }
+
+    /* ── MOBILE SIDEBAR OVERLAY ── */
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 150; backdrop-filter: blur(4px);
+    }
+    .sidebar-overlay.open { display: block; }
+    .sidebar.mobile-open { display: flex !important; position: fixed; left: 0; top: 0; height: 100vh; z-index: 160; width: 260px; }
+
+    /* ── EXPORT BUTTON (floating) ── */
+    .export-fab {
+      position: fixed; bottom: 90px; right: 20px; z-index: 99;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 50%; width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    .export-fab:hover { background: var(--accent); border-color: var(--accent); transform: scale(1.08); }
+
+    /* ── HISTORY TOGGLE ── */
+    .history-fab {
+      position: fixed; bottom: 140px; right: 20px; z-index: 99;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 50%; width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    .history-fab:hover { background: var(--surface3); border-color: rgba(108,99,255,0.35); transform: scale(1.08); }
+    .history-fab .badge { position: absolute; top: -4px; right: -4px; background: var(--accent); color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 0.6rem; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+
+    /* ── TOAST UPGRADE ── */
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid rgba(108,99,255,0.4); color: var(--text); padding: 9px 20px; border-radius: 8px; font-size: 0.82rem; z-index: 9999; transition: opacity 0.3s; font-family: 'Inter', sans-serif; pointer-events: none; white-space: nowrap; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 780px) {
+      .sidebar { display: none; }
+      .mobile-sidebar-toggle { display: inline-flex !important; }
+      .api-key-row { max-width: 100%; }
+      .messages { padding: 1rem; }
+      .mcq-options.two-col { grid-template-columns: 1fr; }
+      .brief-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      header { flex-wrap: wrap; padding: 0.6rem 1rem; gap: 0.5rem; }
+      .api-key-row { order: 3; max-width: 100%; min-width: 0; }
+      .header-right { order: 2; }
+      .export-fab, .history-fab { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <a href="index.html" class="back-btn">← Back</a>
+    <div class="header-logo">IdeaSpark ✦</div>
+    <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()" title="Browse examples">☰ Examples</button>
+  </div>
+
+  <!-- API KEY (center) -->
+  <div class="api-key-row">
+    <select class="api-provider-select" id="providerSelect" onchange="onProviderChange()">
+      <option value="groq">Groq (Free)</option>
+      <option value="openai">OpenAI</option>
+      <option value="anthropic">Anthropic</option>
+    </select>
+    <div class="api-key-input-wrap">
+      <input class="api-key-field" id="apiKeyField" type="password" placeholder="Paste your API key here…" />
+      <button class="eye-btn" onclick="toggleKeyVisibility()" title="Show/hide">👁</button>
+    </div>
+    <button class="api-save-btn" onclick="saveKey()">Save</button>
+    <span class="api-status" id="apiStatus"></span>
+  </div>
+
+  <div class="header-right">
+    <div id="modePill" class="mode-pill crazy" onclick="openModeModal()">🔥 Crazy</div>
+    <button class="new-btn" onclick="startOver()">↺ Reset</button>
+  </div>
+</header>
+
+
+<!-- TIMELINE BAR -->
+<div class="timeline-bar" id="timelineBar">
+  <span class="timeline-label">⏱ Implement in:</span>
+  <div class="timeline-chips">
+    <button class="tl-chip" onclick="setTimeline(this,'1 Day')">1 Day</button>
+    <button class="tl-chip" onclick="setTimeline(this,'3 Days')">3 Days</button>
+    <button class="tl-chip active" onclick="setTimeline(this,'1 Week')">1 Week</button>
+    <button class="tl-chip" onclick="setTimeline(this,'2 Weeks')">2 Weeks</button>
+    <button class="tl-chip" onclick="setTimeline(this,'1 Month')">1 Month</button>
+    <button class="tl-chip" onclick="setTimeline(this,'3 Months')">3 Months</button>
+    <button class="tl-chip" onclick="setTimeline(this,'6 Months')">6 Months</button>
+    <button class="tl-chip" onclick="setTimeline(this,'1 Year')">1 Year</button>
+    <div class="tl-custom-wrap">
+      <input class="tl-custom-input" id="tlCustomInput" placeholder="Custom e.g. 10 days" />
+      <button class="tl-set-btn" onclick="setCustomTimeline()">Set</button>
+    </div>
+  </div>
+  <div class="tl-display">Timeline: <span id="tlDisplay">1 Week</span></div>
+</div>
+
+<!-- LAYOUT -->
+<div class="chat-layout" style="position:relative;">
+
+  <!-- MCQ OVERLAY -->
+  <div class="mcq-overlay hidden" id="mcqOverlay">
+    <div class="mcq-box">
+      <div class="mcq-progress-bar"><div class="mcq-progress-fill" id="mcqFill" style="width:10%"></div></div>
+      <p class="mcq-step-label" id="mcqStepLabel">Question 1 of 10</p>
+      <h2 class="mcq-question" id="mcqQuestion"></h2>
+      <p class="mcq-sub" id="mcqSub"></p>
+      <div class="mcq-options" id="mcqOptions"></div>
+      <div class="mcq-nav">
+        <button class="mcq-back-btn" id="mcqBackBtn" onclick="mcqBack()" style="visibility:hidden">← Back</button>
+        <span class="mcq-skip" onclick="mcqSkip()">Skip this →</span>
+        <button class="mcq-next-btn" id="mcqNextBtn" onclick="mcqNext()" disabled>Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <p class="sidebar-title">Idea Modes</p>
+    <div class="mode-list">
+      <button class="mode-btn active-crazy" data-mode="crazy" onclick="setMode('crazy')">
+        <span>🔥</span> Bat-Sh*t Crazy <span class="count">200</span>
+      </button>
+      <button class="mode-btn" data-mode="cosmic" onclick="setMode('cosmic')">
+        <span>🛸</span> Out of This World <span class="count">200</span>
+      </button>
+      <button class="mode-btn" data-mode="tested" onclick="setMode('tested')">
+        <span>✅</span> Tested & Proven <span class="count">200</span>
+      </button>
+      <button class="mode-btn" data-mode="sneaky" onclick="setMode('sneaky')">
+        <span>🕵️</span> Sneaky Genius <span class="count">200</span>
+      </button>
+    </div>
+    <hr class="sidebar-divider">
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Example Campaigns ✦</div>
+      <div id="exampleCards"></div>
+      <button class="refresh-btn" onclick="refreshExamples()">↺ Shuffle</button>
+    </div>
+  </aside>
+
+  <!-- CHAT MAIN -->
+  <div class="chat-main">
+    <div class="messages" id="messages">
+      <div class="welcome-state" id="welcomeState">
+        <div class="welcome-icon" id="welcomeIcon">🔥</div>
+        <h2 id="welcomeTitle">Bat-Sh*t Crazy Mode</h2>
+        <p id="welcomeDesc">Answer 12 quick questions so the AI knows exactly who you are — then get mind-blasting marketing ideas tailored to your business.</p>
+        <div class="starter-chips">
+          <div class="chip" onclick="launchMCQ()">⚡ Start the 10-Question Brief</div>
+        </div>
+      </div>
+    </div>
+    <div class="input-area">
+      <div class="input-bar">
+        <textarea id="userInput" rows="1" placeholder="Ask a follow-up, refine an idea, or start fresh…"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">↑</button>
+      </div>
+      <p class="input-hint">Enter to send · Shift+Enter new line · Ideas include step-by-step implementation</p>
+    </div>
+  </div>
+</div>
+
+<!-- MODE MODAL -->
+<div class="mode-modal" id="modeModal">
+  <div class="mode-modal-inner">
+    <h3>Switch Creative Mode</h3>
+    <p>Each mode draws from 200 real-world campaign examples.</p>
+    <div class="mode-grid">
+      <div class="mode-opt crazy selected" onclick="selectMode('crazy')">
+        <div style="font-size:1.4rem">🔥</div><h4>Bat-Sh*t Crazy</h4><p>Viral stunts & legendary bold moves</p>
+      </div>
+      <div class="mode-opt cosmic" onclick="selectMode('cosmic')">
+        <div style="font-size:1.4rem">🛸</div><h4>Out of This World</h4><p>Cinematic, emotional, art-level ideas</p>
+      </div>
+      <div class="mode-opt tested" onclick="selectMode('tested')">
+        <div style="font-size:1.4rem">✅</div><h4>Tested & Proven</h4><p>Growth hacks with documented ROI</p>
+      </div>
+      <div class="mode-opt sneaky" onclick="selectMode('sneaky')">
+        <div style="font-size:1.4rem">🕵️</div><h4>Sneaky Genius</h4><p>Judo moves & clever piggybacking</p>
+      </div>
+    </div>
+    <button class="modal-close" onclick="closeModeModal()">✕ Cancel</button>
+  </div>
+</div>
+
+<!-- MOBILE SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+<!-- HISTORY PANEL -->
+<div class="history-panel" id="historyPanel">
+  <div class="history-panel-title">
+    💾 Saved Ideas
+    <button class="history-close" onclick="closeHistoryPanel()">✕</button>
+  </div>
+  <button onclick="clearHistory()" style="background:none;border:1px solid rgba(255,77,109,0.3);border-radius:6px;color:#ff8fa3;font-size:0.72rem;padding:0.3rem 0.7rem;cursor:pointer;font-family:Inter,sans-serif;align-self:flex-start;">🗑 Clear all</button>
+  <div class="history-divider"></div>
+  <div id="historyList"><div class="history-empty">No saved ideas yet.<br/>Generate ideas and click 💾 to save them.</div></div>
+</div>
+
+<!-- FABs -->
+<button class="history-fab" onclick="openHistoryPanel()" title="Saved ideas" style="position:fixed;bottom:140px;right:20px;">
+  💾
+  <span class="badge" id="historyBadge" style="display:none">0</span>
+</button>
+<button class="export-fab" onclick="exportChat()" title="Export conversation">⬇️</button>
+
+<script>
+// ══════════════════════════════════════════
+//  IDEАСPARK — FULL APP
+// ══════════════════════════════════════════
+
+// ── STATE ──
+let currentMode = 'crazy';
+let conversationHistory = [];
+let isLoading = false;
+let mcqAnswers = {};
+let mcqStep = 0;
+
+// ── PROVIDER CONFIG ──
+const PROVIDERS = {
+  groq: {
+    name: 'Groq',
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: 'meta-llama/llama-4-scout-17b-16e-instruct',
+    keyHint: 'gsk_… (free at console.groq.com)',
+    authHeader: key => ({ 'Authorization': `Bearer ${key}` })
+  },
+  openai: {
+    name: 'OpenAI',
+    url: 'https://api.openai.com/v1/chat/completions',
+    model: 'gpt-4o-mini',
+    keyHint: 'sk-… (platform.openai.com)',
+    authHeader: key => ({ 'Authorization': `Bearer ${key}` })
+  },
+  anthropic: {
+    name: 'Anthropic',
+    url: 'https://api.anthropic.com/v1/messages',
+    model: 'claude-sonnet-4-20250514',
+    keyHint: 'sk-ant-… (console.anthropic.com)',
+    authHeader: key => ({
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    })
+  }
+};
+
+// ── API KEY MANAGEMENT ──
+function loadKey() { return localStorage.getItem('is_key_' + getProvider()) || ''; }
+function getProvider() { return document.getElementById('providerSelect')?.value || 'groq'; }
+
+function onProviderChange() {
+  const prov = getProvider();
+  const field = document.getElementById('apiKeyField');
+  field.placeholder = PROVIDERS[prov].keyHint;
+  const saved = localStorage.getItem('is_key_' + prov) || '';
+  field.value = saved;
+  updateApiStatus(!!saved);
+}
+
+function saveKey() {
+  const key = document.getElementById('apiKeyField').value.trim();
+  const prov = getProvider();
+  if (!key) { showToast('Paste your API key first'); return; }
+  localStorage.setItem('is_key_' + prov, key);
+  updateApiStatus(true);
+  showToast('✅ Key saved! You\'re ready to generate.');
+}
+
+function updateApiStatus(ok) {
+  const el = document.getElementById('apiStatus');
+  el.textContent = ok ? '✓ Ready' : '✗ No key';
+  el.className = 'api-status ' + (ok ? 'ok' : 'bad');
+}
+
+function toggleKeyVisibility() {
+  const f = document.getElementById('apiKeyField');
+  f.type = f.type === 'password' ? 'text' : 'password';
+}
+
+function initApiRow() {
+  const prov = getProvider();
+  const field = document.getElementById('apiKeyField');
+  field.placeholder = PROVIDERS[prov].keyHint;
+  const saved = loadKey();
+  if (saved) { field.value = saved; updateApiStatus(true); }
+  else updateApiStatus(false);
+}
+
+// ── MODE CONFIG ──
+const MODES = {
+  crazy:  { label: '🔥 Bat-Sh*t Crazy', icon: '🔥', title: 'Bat-Sh*t Crazy Mode', desc: 'Bold stunts, viral spectacles, impossible-to-ignore moments.', color: '#ff4d6d' },
+  cosmic: { label: '🛸 Out of This World', icon: '🛸', title: 'Out of This World Mode', desc: 'Cinematic, emotional, art-level brand campaigns.', color: '#7b5ea7' },
+  tested: { label: '✅ Tested & Proven', icon: '✅', title: 'Tested & Proven Mode', desc: 'Growth hacks and viral loops with documented ROI.', color: '#00c49a' },
+  sneaky: { label: '🕵️ Sneaky Genius', icon: '🕵️', title: 'Sneaky Genius Mode', desc: 'Judo moves, real-time hijacks, clever piggybacking.', color: '#f5a623' }
+};
+
+// ══════════════════════════════════════════
+//  10-QUESTION MCQ ONBOARDING
+// ══════════════════════════════════════════
+const MCQ_QUESTIONS = [
+  {
+    q: "Where are you based?",
+    sub: "This helps tailor ideas to your local market and culture.",
+    key: "location",
+    twoCol: true,
+    opts: [
+      { e: "🇵🇰", t: "Pakistan", s: "Karachi, Lahore, Islamabad…" },
+      { e: "🇮🇳", t: "India", s: "Mumbai, Delhi, Bangalore…" },
+      { e: "🇦🇪", t: "Middle East", s: "UAE, Saudi, Qatar…" },
+      { e: "🇺🇸", t: "North America", s: "US, Canada" },
+      { e: "🌍", t: "Europe / UK", s: "UK, EU countries" },
+      { e: "🌏", t: "Asia Pacific", s: "SEA, Australia, East Asia" },
+      { e: "🌎", t: "Africa / LatAm", s: "Africa, South America" },
+      { e: "🌐", t: "Other / Global", s: "Remote or multiple markets" }
+    ]
+  },
+  {
+    q: "What type of business do you have?",
+    sub: "Pick the one that best describes you.",
+    key: "businessType",
+    twoCol: true,
+    opts: [
+      { e: "🍽️", t: "Food & Beverage", s: "Restaurant, café, packaged food" },
+      { e: "👗", t: "Fashion & Apparel", s: "Clothing, accessories, footwear" },
+      { e: "💻", t: "Tech / SaaS", s: "App, software, digital product" },
+      { e: "🏋️", t: "Health & Fitness", s: "Gym, supplements, wellness" },
+      { e: "🛍️", t: "E-Commerce", s: "Online store, D2C brand" },
+      { e: "🏠", t: "Real Estate / Home", s: "Property, interior, furniture" },
+      { e: "📚", t: "Education / Coaching", s: "Courses, tutoring, skills" },
+      { e: "✂️", t: "Services / Agency", s: "Freelance, salon, consulting" }
+    ]
+  },
+  {
+    q: "How long have you been in business?",
+    sub: "This changes what kind of campaign makes sense.",
+    key: "stage",
+    twoCol: false,
+    opts: [
+      { e: "🌱", t: "Just starting out", s: "Under 6 months, pre-launch or just launched" },
+      { e: "🚀", t: "Early stage", s: "6 months – 2 years, getting traction" },
+      { e: "📈", t: "Growing", s: "2–5 years, scaling and expanding" },
+      { e: "🏆", t: "Established", s: "5+ years, well known in my market" }
+    ]
+  },
+  {
+    q: "Who is your main customer?",
+    sub: "Think about who buys from you most often.",
+    key: "audience",
+    twoCol: true,
+    opts: [
+      { e: "🧑‍🎓", t: "Gen Z (18–24)", s: "Students, young adults, trend-driven" },
+      { e: "💼", t: "Millennials (25–40)", s: "Working professionals, parents" },
+      { e: "👔", t: "Gen X / Boomers (40+)", s: "Experienced, value-driven" },
+      { e: "🏢", t: "Businesses (B2B)", s: "Companies, teams, professionals" },
+      { e: "👨‍👩‍👧", t: "Families", s: "Parents, households, kids products" },
+      { e: "💪", t: "Fitness / Health crowd", s: "Active lifestyle, health-conscious" }
+    ]
+  },
+  {
+    q: "What's your marketing budget?",
+    sub: "Be honest — the best ideas are always budget-appropriate.",
+    key: "budget",
+    twoCol: false,
+    opts: [
+      { e: "🫙", t: "Zero / Sweat equity", s: "No money but I have time and creativity" },
+      { e: "💸", t: "Under $500", s: "Small budget, need big returns" },
+      { e: "💰", t: "$500 – $5,000", s: "Some room to execute properly" },
+      { e: "🤑", t: "$5,000+", s: "Serious budget for serious campaigns" }
+    ]
+  },
+  {
+    q: "What's your biggest marketing challenge right now?",
+    sub: "Pick what frustrates you most.",
+    key: "challenge",
+    twoCol: false,
+    opts: [
+      { e: "👻", t: "Nobody knows I exist", s: "Awareness is near zero" },
+      { e: "😐", t: "People visit but don't buy", s: "Traffic but low conversion" },
+      { e: "🔁", t: "Customers don't come back", s: "One-time buyers, low retention" },
+      { e: "🐌", t: "Growth is stalled", s: "Plateaued, need a new push" },
+      { e: "💔", t: "Losing to competitors", s: "Market share is slipping" }
+    ]
+  },
+  {
+    q: "Have you tried any marketing before?",
+    sub: "Tell us what you've already done.",
+    key: "tried",
+    twoCol: true,
+    opts: [
+      { e: "📱", t: "Social media posts", s: "Instagram, TikTok, Facebook" },
+      { e: "💵", t: "Paid ads", s: "Meta, Google, influencers" },
+      { e: "📦", t: "Flyers / outdoor", s: "Physical, out-of-home" },
+      { e: "🗣️", t: "Word of mouth only", s: "Referrals, no formal marketing" },
+      { e: "📧", t: "Email / WhatsApp", s: "Direct messaging campaigns" },
+      { e: "🚫", t: "Nothing yet", s: "Starting from scratch" }
+    ]
+  },
+  {
+    q: "What does success look like for you?",
+    sub: "Pick your main goal for the next 3 months.",
+    key: "goal",
+    twoCol: false,
+    opts: [
+      { e: "👥", t: "More followers & reach", s: "Build an audience fast" },
+      { e: "💳", t: "More sales & revenue", s: "Convert attention into money" },
+      { e: "🏪", t: "Foot traffic / store visits", s: "Get people physically in the door" },
+      { e: "🤝", t: "Brand trust & loyalty", s: "Be the go-to in my category" },
+      { e: "📣", t: "Go viral / get press", s: "One big moment everyone talks about" }
+    ]
+  },
+  {
+    q: "How bold are you willing to go?",
+    sub: "This is YOUR campaign — how much risk can you handle?",
+    key: "boldness",
+    twoCol: false,
+    opts: [
+      { e: "😌", t: "Safe & professional", s: "Nothing controversial, brand-safe always" },
+      { e: "😏", t: "A little edgy", s: "Willing to be different but not crazy" },
+      { e: "😈", t: "Disruptive", s: "I'll do things competitors are scared to" },
+      { e: "🤯", t: "Completely unhinged", s: "If it goes viral, the risk is worth it" }
+    ]
+  },
+  {
+    q: "What best describes your brand vibe?",
+    sub: "If your brand was a person at a party, it would be…",
+    key: "vibe",
+    twoCol: true,
+    opts: [
+      { e: "😂", t: "Funny & irreverent", s: "Makes people laugh, doesn't take itself seriously" },
+      { e: "🔥", t: "Bold & confident", s: "Walks in like it owns the place" },
+      { e: "💎", t: "Premium & aspirational", s: "People want to be associated with it" },
+      { e: "🤗", t: "Warm & community-first", s: "Makes people feel like family" },
+      { e: "🧠", t: "Smart & thought-leading", s: "The one giving expert advice" },
+      { e: "🌿", t: "Authentic & values-driven", s: "Purpose, sustainability, real talk" }
+    ]
+  }
+];
+
+function launchMCQ() {
+  mcqStep = 0;
+  mcqAnswers = {};
+  // Render content FIRST, then show — prevents blank flash
+  renderMCQStep();
+  document.getElementById('mcqOverlay').classList.remove('hidden');
+}
+
+function renderMCQStep() {
+  const q = MCQ_QUESTIONS[mcqStep];
+  const total = MCQ_QUESTIONS.length;
+  const pct = Math.round(((mcqStep + 1) / total) * 100);
+
+  document.getElementById('mcqFill').style.width = pct + '%';
+  document.getElementById('mcqStepLabel').textContent = `Question ${mcqStep + 1} of ${total}`;
+  document.getElementById('mcqQuestion').textContent = q.q;
+  document.getElementById('mcqSub').textContent = q.sub;
+  document.getElementById('mcqNextBtn').disabled = !mcqAnswers[q.key];
+  document.getElementById('mcqBackBtn').style.visibility = mcqStep > 0 ? 'visible' : 'hidden';
+
+  const container = document.getElementById('mcqOptions');
+  container.className = 'mcq-options' + (q.twoCol ? ' two-col' : '');
+  container.innerHTML = q.opts.map(o => `
+    <button class="mcq-opt${mcqAnswers[q.key] === o.t ? ' selected' : ''}" onclick="mcqSelect(this, '${q.key}', '${o.t.replace(/'/g,"\\'")}')">
+      <span class="opt-emoji">${o.e}</span>
+      <div>
+        <div class="opt-text">${o.t}</div>
+        <div class="opt-sub">${o.s}</div>
+      </div>
+    </button>
+  `).join('');
+}
+
+function mcqSelect(btn, key, value) {
+  document.querySelectorAll('#mcqOptions .mcq-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  mcqAnswers[key] = value;
+  document.getElementById('mcqNextBtn').disabled = false;
+}
+
+function mcqNext() {
+  if (mcqStep < MCQ_QUESTIONS.length - 1) {
+    mcqStep++;
+    renderMCQStep();
+  } else {
+    finishMCQ();
+  }
+}
+
+function mcqBack() {
+  if (mcqStep > 0) { mcqStep--; renderMCQStep(); }
+}
+
+function mcqSkip() {
+  if (mcqStep < MCQ_QUESTIONS.length - 1) { mcqStep++; renderMCQStep(); }
+  else finishMCQ();
+}
+
+function finishMCQ() {
+  document.getElementById('mcqOverlay').classList.add('hidden');
+  const welcome = document.getElementById('welcomeState');
+  if (welcome) welcome.style.display = 'none';
+  // Phase 1 done — now launch phase 2 specific questions
+  launchPhase2();
+}
+
+// ── PHASE 2: BUSINESS-SPECIFIC FOLLOW-UP QUESTIONS ──
+const PHASE2_QUESTIONS = [
+  { q: "What is your business name?", key: "bizName", placeholder: "e.g. Karachi Chai House, NeonBites, ZapFit..." },
+  { q: "Describe your main product or service in one sentence.", key: "mainProduct", placeholder: "e.g. We sell hand-blended spicy chai karak in 3 flavors..." },
+  { q: "What makes you different from competitors?", key: "usp", placeholder: "e.g. We're the only ones using 100-year-old family recipes..." },
+  { q: "Who is your top competitor (if any)?", key: "competitor", placeholder: "e.g. ChaiBrew, or just 'local cafes in Gulshan'..." },
+  { q: "What is your price range per product/service?", key: "price", placeholder: "e.g. PKR 200–500 per order, or $10–$30 per session..." },
+  { q: "Where do you sell? (online, physical, both)", key: "channel", placeholder: "e.g. Instagram DMs + home delivery in Karachi..." },
+  { q: "What is your best-selling or flagship product?", key: "flagship", placeholder: "e.g. Masala Karak Chai, or our 4-week coaching program..." },
+  { q: "Do you have any existing customers or reviews?", key: "socialProof", placeholder: "e.g. 200 repeat customers, 4.8 stars on Google, or none yet..." },
+  { q: "Is there a specific campaign or launch coming up?", key: "campaign", placeholder: "e.g. Eid launch, new branch opening, app launch in August..." },
+  { q: "Anything else the AI should know about your business?", key: "extra", placeholder: "e.g. We only operate on weekends, or we are women-led..." },
+  { q: "What is your website URL? (if you have one)", key: "website", placeholder: "e.g. https://www.mybrand.com or 'No website yet'" },
+  { q: "What is your Instagram handle? (if you have one)", key: "instagram", placeholder: "e.g. @mybrand or 'No Instagram yet'" }
+];
+
+let phase2Step = 0;
+let phase2Answers = {};
+
+function launchPhase2() {
+  phase2Step = 0;
+  phase2Answers = {};
+  showPhase2Question();
+}
+
+function showPhase2Question() {
+  const container = document.getElementById('messages');
+  const q = PHASE2_QUESTIONS[phase2Step];
+  const total = PHASE2_QUESTIONS.length;
+
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'phase2-q-' + phase2Step;
+  div.innerHTML = `
+    <div class="msg-meta"><span>${MODES[currentMode].icon}</span> IdeaSpark · Business Brief (${phase2Step + 1}/${total})</div>
+    <div class="bubble">
+      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem;letter-spacing:0.05em;text-transform:uppercase;">Question ${phase2Step + 1} of ${total}</div>
+      <p style="font-weight:600;margin-bottom:0.75rem;">${q.q}</p>
+      <div style="display:flex;gap:0.5rem;">
+        <input
+          id="phase2input"
+          type="text"
+          placeholder="${q.placeholder}"
+          style="flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:0.55rem 0.9rem;color:var(--text);font-family:Inter,sans-serif;font-size:0.88rem;outline:none;"
+          onkeydown="if(event.key==='Enter') submitPhase2()"
+        />
+        <button onclick="submitPhase2()" style="background:var(--accent);border:none;border-radius:8px;padding:0.55rem 1.1rem;color:#fff;font-family:Inter,sans-serif;font-weight:600;font-size:0.85rem;cursor:pointer;">
+          ${phase2Step < total - 1 ? 'Next →' : 'Generate Ideas ⚡'}
+        </button>
+      </div>
+      <div style="margin-top:0.5rem;">
+        <span onclick="skipPhase2()" style="font-size:0.72rem;color:var(--muted);cursor:pointer;text-decoration:underline;">Skip this question →</span>
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  setTimeout(() => document.getElementById('phase2input')?.focus(), 100);
+}
+
+function submitPhase2() {
+  const input = document.getElementById('phase2input');
+  const val = input?.value?.trim() || '';
+  const q = PHASE2_QUESTIONS[phase2Step];
+  if (val) phase2Answers[q.key] = val;
+
+  // Lock the answered question
+  const qDiv = document.getElementById('phase2-q-' + phase2Step);
+  if (qDiv) {
+    const bubble = qDiv.querySelector('.bubble');
+    bubble.innerHTML = `<span style="font-size:0.72rem;color:var(--muted);">${q.q}</span><br/><strong>${val || '—'}</strong>`;
+  }
+
+  phase2Step++;
+  if (phase2Step < PHASE2_QUESTIONS.length) {
+    showPhase2Question();
+  } else {
+    fireFullBrief();
+  }
+}
+
+function skipPhase2() {
+  const qDiv = document.getElementById('phase2-q-' + phase2Step);
+  if (qDiv) {
+    const q = PHASE2_QUESTIONS[phase2Step];
+    qDiv.querySelector('.bubble').innerHTML = `<span style="font-size:0.72rem;color:var(--muted);">${q.q}</span><br/><em style="color:var(--muted);">Skipped</em>`;
+  }
+  phase2Step++;
+  if (phase2Step < PHASE2_QUESTIONS.length) {
+    showPhase2Question();
+  } else {
+    fireFullBrief();
+  }
+}
+
+function fireFullBrief() {
+  const a1 = mcqAnswers;
+  const a2 = phase2Answers;
+
+  // Show brief summary card in chat
+  const container = document.getElementById('messages');
+  const summaryDiv = document.createElement('div');
+  summaryDiv.className = 'msg assistant';
+  summaryDiv.innerHTML = `
+    <div class="msg-meta"><span>${MODES[currentMode].icon}</span> IdeaSpark · Brief Summary</div>
+    <div class="bubble">
+      <div class="brief-card">
+        <div class="brief-card-title">✦ Your Business Brief</div>
+        <div class="brief-grid">
+          <div class="brief-item">📍 <strong>${a1.location || '—'}</strong></div>
+          <div class="brief-item">🏢 <strong>${a1.businessType || '—'}</strong></div>
+          <div class="brief-item">👤 <strong>${a1.audience || '—'}</strong></div>
+          <div class="brief-item">💰 <strong>${a1.budget || '—'}</strong></div>
+          <div class="brief-item">🎯 <strong>${a1.goal || '—'}</strong></div>
+          <div class="brief-item">🔥 <strong>${a1.boldness || '—'}</strong></div>
+          ${a2.bizName ? `<div class="brief-item" style="grid-column:1/-1">🏷️ <strong>${a2.bizName}</strong>${a2.mainProduct ? ` — ${a2.mainProduct}` : ''}</div>` : ''}
+          ${a2.usp ? `<div class="brief-item" style="grid-column:1/-1">💎 <strong>${a2.usp}</strong></div>` : ''}
+          ${a2.website ? `<div class="brief-item" style="grid-column:1/-1">🌐 <strong>${a2.website}</strong></div>` : ''}
+          ${a2.instagram ? `<div class="brief-item" style="grid-column:1/-1">📸 <strong>${a2.instagram}</strong></div>` : ''}
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:0.82rem;">✅ Brief captured! Generating 3 tailored ideas in <strong>${MODES[currentMode].label}</strong> mode…</p>
+    </div>
+  `;
+  container.appendChild(summaryDiv);
+  container.scrollTop = container.scrollHeight;
+
+  const brief = `Here is my complete business brief. Generate 3 tailored ${MODES[currentMode].label} marketing ideas with full step-by-step implementation:
+
+━━ CONTEXT ━━
+📍 Location: ${a1.location || 'Not specified'}
+🏢 Business type: ${a1.businessType || 'Not specified'}
+📅 Stage: ${a1.stage || 'Not specified'}
+👤 Target audience: ${a1.audience || 'Not specified'}
+💰 Budget: ${a1.budget || 'Not specified'}
+😤 Biggest challenge: ${a1.challenge || 'Not specified'}
+📋 Tried before: ${a1.tried || 'Nothing yet'}
+🎯 Goal: ${a1.goal || 'Not specified'}
+🔥 Boldness: ${a1.boldness || 'Medium'}
+✨ Brand vibe: ${a1.vibe || 'Not specified'}
+
+━━ BUSINESS DETAILS ━━
+🏷️ Business name: ${a2.bizName || 'Not specified'}
+📦 Main product/service: ${a2.mainProduct || 'Not specified'}
+💎 What makes us different: ${a2.usp || 'Not specified'}
+⚔️ Top competitor: ${a2.competitor || 'Not specified'}
+💵 Price range: ${a2.price || 'Not specified'}
+🛒 Where we sell: ${a2.channel || 'Not specified'}
+⭐ Flagship product: ${a2.flagship || 'Not specified'}
+🗣️ Existing customers/reviews: ${a2.socialProof || 'None yet'}
+📣 Upcoming campaign/launch: ${a2.campaign || 'None'}
+📝 Extra info: ${a2.extra || 'Nothing extra'}
+🌐 Website: ${a2.website || 'None'}
+📸 Instagram: ${a2.instagram || 'None'}
+
+Now generate 3 mind-blasting, specific, immediately actionable ideas.`;
+
+  conversationHistory = [];
+  conversationHistory.push({ role: 'user', content: brief });
+  callAI(brief);
+}
+
+function buildMCQSummary() {
+  const a = mcqAnswers;
+  return `Here is my business brief — generate tailored ${MODES[currentMode].label} marketing ideas for me:
+
+📍 Location: ${a.location || 'Not specified'}
+🏢 Business type: ${a.businessType || 'Not specified'}
+📅 Business stage: ${a.stage || 'Not specified'}
+👤 Target audience: ${a.audience || 'Not specified'}
+💰 Marketing budget: ${a.budget || 'Not specified'}
+😤 Biggest challenge: ${a.challenge || 'Not specified'}
+📋 Tried before: ${a.tried || 'Nothing yet'}
+🎯 Goal: ${a.goal || 'Not specified'}
+🔥 Boldness level: ${a.boldness || 'Medium'}
+✨ Brand vibe: ${a.vibe || 'Not specified'}
+
+Please give me 3 powerful, specific marketing ideas with full step-by-step implementation so I can execute immediately.`;
+}
+
+// ══════════════════════════════════════════
+//  AI CALL
+// ══════════════════════════════════════════
+
+const CAMPAIGN_KNOWLEDGE = `
+LEGENDARY CAMPAIGNS YOU KNOW:
+- Red Bull Stratos: Felix Baumgartner skydived from space. 8M live viewers. The stunt = the brand.
+- Blendtec "Will It Blend?": CEO blended iPhones. Sales up 700%. Cost nearly nothing.
+- Cards Against Humanity Black Friday: Sold "nothing" for $5, raised $71K, dug a hole. Internet imploded.
+- KFC weather balloon sandwich launch: ~$10K cost, $20M+ earned media globally.
+- Burger King Moldy Whopper: 35-day decomposition film. Controversial, shared millions of times.
+- IKEA pregnancy test print ad: positive result = baby crib discount. Won Cannes Grand Prix.
+- Hotmail PS footer: "Get your free email at Hotmail." 12M users in 18 months. Cost = $0.
+- Dollar Shave Club: $4,500 video, 27M views, sold for $1B.
+- ALS Ice Bucket Challenge: UGC chain reaction. $115M raised. Cost = bucket of ice.
+- Dropbox referral loop: give storage, get storage. 100K to 4M users in 15 months.
+- Spotify Wrapped: personalized data stories. Every user becomes a free billboard every December.
+- Wendy's Twitter roast: hired someone funny. Cost = one salary. Billions in free impressions.
+- Apple Shot on iPhone: billboards of customer photos. UGC becomes advertising.
+- Dove Real Beauty Sketches: 180M views. FBI sketch artist draws women as they describe themselves.
+- Airbnb Obama O's cereal: fake cereal box funded the startup. Got press + $30K.
+- Oreo "Dunk in the Dark" Super Bowl tweet: real-time moment marketing. Zero paid. Massive share.
+- Patagonia "Don't Buy This Jacket" on Black Friday
+- Pakistani Chai Stall free chai for uniforms: gave free chai to doctors/nurses/teachers, paying customers doubled — guilt + goodwill loop
+- Lahore home baker honest journey: posted ugly first cake → current work → 10 to 150 orders/month from followers who felt invested
+- Islamabad organic sabzi brand met your farmer: posted farmer faces not product photos, orders 4x in one month
+- Karachi tiffin guarantee model: full refund if unfinished, 3 claims in 8 months, 12 to 90 daily tiffins from honesty alone
+- Multan mango farm pick-your-own: families picked direct, paid 2x market price for the experience
+- Karachi shoe repair uncle before/after reels: dramatic reveals, viral, mailing shoes from other cities: anti-ad that increased trust massively.
+- Old Spice "The Man Your Man Could Smell Like": absurdist humor + real-time fan responses. Reinvented a dying brand.
+- Morning Brew referral ladder: share the newsletter, unlock swag. Grew to millions via referral.
+- Gymshark athlete seeding: gifted free gear to micro-influencers before launch. Built an empire.
+- Duolingo threatening owl on TikTok: unhinged brand persona. Millions of followers. Free content.
+- IHOP to IHOb rebrand stunt: fake burger rebrand got more attention than any ad campaign.
+- Popeyes vs Chick-fil-A chicken sandwich Twitter war: one tweet caused a national sandwich frenzy.
+- Ryanair CEO's unfiltered tweets: brutal honesty + personality = free viral PR constantly.
+`;
+
+// ══════════════════════════════════════════
+//  THE 38-BOOK PSYCHOLOGY ENGINE
+//  Distilled from: Cialdini, Ariely, Kahneman,
+//  Lindstrom, Eyal, Berger, Godin, Heath,
+//  Gladwell, Voss, Pink, Klaff, Tracy,
+//  Greene, Miller, Schwartz, Thaler,
+//  Dooley, Pradeep, Barden, Genco, Van Praet,
+//  Sutherland, Shotton, Sharp, Wood, Vaynerchuk,
+//  Watkins, Chance, Birren, Walker, Eiseman,
+//  Hallock, Moore, Zoe Chance + more
+// ══════════════════════════════════════════
+const PSYCHOLOGY_ENGINE = `
+════════════════════════════════════════════
+PSYCHOLOGY LAYER 1: SALES PSYCHOLOGY
+Source books: Influence (Cialdini), Pre-Suasion (Cialdini), Predictably Irrational (Ariely),
+Never Split the Difference (Voss), To Sell is Human (Pink), Pitch Anything (Klaff),
+The Psychology of Selling (Tracy), Yes! 50 Proven Ways (Cialdini & Goldstein),
+Influence is Your Superpower (Zoe Chance), Alchemy (Rory Sutherland)
+════════════════════════════════════════════
+
+CIALDINI'S 7 PRINCIPLES OF INFLUENCE — apply at least 2 per idea:
+1. RECIPROCITY: Give before you ask. The brain feels obligated to return favours. Give extreme value (free tool, free content, free experience) BEFORE asking for the sale. Example: HubSpot gave away free CRM forever — then upsold millions into paid tiers.
+2. COMMITMENT & CONSISTENCY: Small yes leads to big yes. Get the customer to take a tiny action (sign up, share, fill a form) — they become psychologically committed to the brand. Example: Robinhood waitlist — people joined, told friends just to move up, then bought on launch day.
+3. SOCIAL PROOF: Humans follow the herd. Show real numbers, real reviews, real faces. Specific beats vague. "4,847 customers in Karachi love this" beats "customers love this." Show the crowd, not the product.
+4. AUTHORITY: People follow experts and credentials. Display expertise, certifications, media features, industry knowledge publicly. You don't need a PhD — a viral thread explaining your category deeply makes you the authority.
+5. LIKING: People buy from people they like. Similarity, compliments, familiarity. Show your face, your story, your flaws. Authentic beats polished. Wendy's is liked because it feels like a real person, not a corporation.
+6. SCARCITY: Less available = more desired. Not fake scarcity — real constraints. Limited batch drops, founder editions, geographic exclusivity, time windows. Supreme built a $2.1B empire on scarcity alone.
+7. UNITY (Cialdini's 7th, from Pre-Suasion): Shared identity. "We are the same kind of person." Tribe marketing. Us vs. them. This is why cult brands like Harley-Davidson, Apple, and Liquid Death work — they signal identity, not just product.
+
+ARIELY'S PREDICTABLE IRRATIONALITY PRINCIPLES:
+- ANCHORING: First price seen becomes the reference point. Always show a higher anchor price before your real price. Show a "luxury" version first.
+- DECOY EFFECT: Add a middle option that makes the premium look like a bargain. Three-tier pricing always beats two-tier.
+- FREE IS IRRATIONAL: "Free" triggers a disproportionate emotional response. A free gift with purchase beats a discount of equivalent value. Always.
+- RELATIVITY: People don't know what things are worth — they compare. Show comparisons that make your offer look exceptional.
+- EXPECTATIONS SHAPE REALITY: Tell people what they're about to experience and they experience it more intensely. Prime the audience before the reveal.
+- PAIN OF PAYING: Subscription models, bundles, and prepayment reduce "pain of paying." Reduce the moment of transaction friction.
+
+CHRIS VOSS — NEVER SPLIT THE DIFFERENCE (negotiation as marketing):
+- TACTICAL EMPATHY: Mirror your customer's exact words and feelings back to them in marketing copy. Make them feel deeply understood before making any ask.
+- LABELLING: Name the customer's emotion in your copy. "You're probably thinking this sounds too good to be true..." Disarms skepticism.
+- LOSS FRAMING: "Don't miss out" outperforms "Get this" by 2x. Loss aversion is twice as powerful as equivalent gain (Kahneman). Frame every offer as avoiding a loss.
+- CALIBRATED QUESTIONS: Use "How" and "What" questions in content to make audiences self-persuade. "What would it mean for your business if you never had to worry about [problem] again?"
+
+OREN KLAFF — PITCH ANYTHING (frame control):
+- FRAME CONTROL: Whoever sets the frame wins. Set your brand as the prize, not the pursuer. Create desire by being slightly unavailable.
+- STATUS FRAMES: Position your brand as high-status. Don't chase customers — let them chase you. Waitlists, applications, invite-only access.
+- INTRIGUE FRAMES: Open loops that demand closure. Teasers, countdowns, partial reveals force the brain to seek completion (Zeigarnik Effect).
+- PRIZING: The more you qualify your customer (are you good enough to buy this?), the more they want it. Exclusive criteria = desire.
+
+RORY SUTHERLAND — ALCHEMY:
+- IRRATIONALITY IS THE STRATEGY: Logic doesn't sell. Bizarreness, unexpectedness, and irrational signals (like Red Bull tasting bad on purpose) create perceived value. If it seems too logical, it won't be believed.
+- PSYCHO-LOGIC: Reframe the problem entirely. Don't make the train faster — make the wait more enjoyable. Don't reduce price — increase perceived worth.
+- SIGNALLING THEORY: Expensive, difficult, or bizarre behaviour signals confidence and quality. Waste is trust. That's why luxury brands use heavy packaging, unnecessary complexity, and high prices.
+- CONTEXT CHANGES MEANING: The same product can be premium or cheap depending only on context. Change the setting, not the product.
+
+RICHARD SHOTTON — THE CHOICE FACTORY (25 advertising biases):
+- PEAK-END RULE: People remember the peak moment and the ending. Design extraordinary peaks and perfect endings in every customer experience and campaign.
+- Von RESTORFF EFFECT: The thing that stands out gets remembered. Be the one different thing in a sea of sameness. One weird element in an ad is remembered; ten weird elements cancel each other out.
+- PRATFALL EFFECT: Admitting a flaw increases likability and trust IF the brand is otherwise competent. "Our product tastes disgusting and we know it" (Buckley's) increased sales.
+- FLUENCY: Easy-to-process things are judged more positively. Simple names, rhymes, alliteration, and visual clarity increase perceived quality and trust.
+- PROGRESSIVE COMMITMENT: Start with tiny asks. Each yes makes the next yes more likely. Foot-in-the-door always works.
+- SOCIAL NORMS: "Most people like you do X" is the most powerful behaviour change lever ever found. Normalize the behaviour you want.
+
+════════════════════════════════════════════
+PSYCHOLOGY LAYER 2: CONSUMER BEHAVIOR
+Source books: Buyology (Lindstrom), Hooked (Nir Eyal), Thinking Fast and Slow (Kahneman),
+Contagious (Berger), The Paradox of Choice (Schwartz), Nudge (Thaler & Sunstein),
+The Tipping Point (Gladwell), How Brands Grow (Byron Sharp)
+════════════════════════════════════════════
+
+MARTIN LINDSTROM — BUYOLOGY (neuro-research on 2,000 consumers):
+- SOMATIC MARKERS: Decisions feel like logic but are driven by gut-level emotional markers. Marketing must create positive gut feelings BEFORE rational justification kicks in. Lead with emotion, justify with logic.
+- RITUAL MARKETING: Brands with rituals (Oreo twist, Corona lime, Guinness pour) are 5x stickier. Build a ritual into product use and market the ritual, not the product.
+- SENSORY BRANDING: Engage multiple senses. Smell is the strongest memory trigger (3x more powerful than visuals). Sound logos (Intel, McDonald's), texture, temperature all create brand memory.
+- LOGO SUBLIMINALS: Subtle product placement in environments (not ads) builds brand familiarity without triggering ad-skepticism. Contextual seeding beats interruption.
+- MIRROR NEURONS: Watching others use and enjoy a product activates the same brain regions as doing it yourself. Show real people experiencing genuine joy, not actors smiling at cameras.
+
+NIR EYAL — HOOKED (habit-forming product & marketing loops):
+- THE HOOK MODEL: Trigger → Action → Variable Reward → Investment. Every great viral marketing campaign follows this. External trigger (ad/post) → tiny action (click/share) → variable reward (surprise content/prize) → investment (follow/subscribe/create content).
+- VARIABLE REWARDS: Unpredictability is more addictive than predictability. Random reward schedules (like slot machines) create compulsive engagement. Surprise drops, mystery boxes, random discounts beat fixed schedules.
+- INTERNAL TRIGGERS: The most powerful triggers are emotions — boredom, loneliness, FOMO, insecurity. Map your product to the internal trigger. Instagram mapped to loneliness and FOMO. Market the relief of the emotion, not the product feature.
+- INVESTMENT = COMMITMENT: The more someone puts into something (content, customization, community), the more they value it (IKEA Effect). Get customers to invest time/effort early.
+
+DANIEL KAHNEMAN — THINKING FAST AND SLOW (System 1 vs System 2):
+- SYSTEM 1 THINKING: 95% of buying decisions are made by the fast, emotional, automatic brain. Marketing must speak to System 1 first. Simple visuals, familiar faces, strong emotions, easy processing.
+- COGNITIVE EASE: Familiar things feel true and good. Repetition builds truth. Show up consistently everywhere. Mental availability = brand growth (Byron Sharp agrees).
+- LOSS AVERSION: Losses feel 2x more painful than equivalent gains feel good. "Don't lose your spot" outperforms "Get access." "Only 3 left" beats "Buy now."
+- HALO EFFECT: One positive attribute colours perception of all others. Lead with your single strongest quality. Beautiful packaging = quality product assumption.
+- AVAILABILITY HEURISTIC: What's easily recalled feels more common and important. Brands that show up frequently and memorably get chosen at moment of decision. Mental availability is the whole game.
+- PRIMING: Exposing someone to a stimulus changes their response to a later stimulus. Brand touchpoints before the sale prime the customer for yes.
+
+JONAH BERGER — CONTAGIOUS (STEPPS framework — why things spread):
+- SOCIAL CURRENCY: People share things that make them look good. Give your audience something that makes them seem smart, funny, in-the-know, or exclusive. KFC's 11 Herb & Spices secret makes sharers feel clever.
+- TRIGGERS: Link your brand to something people think about daily. Peanut butter triggers jelly. Monday triggers dread. What everyday trigger can your brand own? Kit Kat owns "break time."
+- EMOTION: High-arousal emotions (awe, anger, amusement, anxiety) drive sharing. Low-arousal emotions (sadness, contentment) do not. Engineer awe or amusement into every piece of content.
+- PUBLIC: Visible behaviour creates social proof and spreads itself. Make your product visible in use (Apple logo faces outward). Design public displays of loyalty.
+- PRACTICAL VALUE: Useful information gets shared. Teach something genuinely valuable related to your category. The brand that educates its market owns it.
+- STORIES: Information travels inside narratives. Wrap your brand message inside a story so compelling it gets retold. The message must be embedded in the story, not attached to it.
+
+BARRY SCHWARTZ — PARADOX OF CHOICE:
+- TOO MANY OPTIONS PARALYZE: Reduce choices to 3 or fewer. Decision fatigue kills conversion. Every extra option reduces the chance of any purchase.
+- GOOD ENOUGH BEATS PERFECT: Position your product as the satisfying choice, not the optimal choice. "Perfect for most people" beats "ultimate" for mass markets.
+- REGRET MINIMIZATION: Remove barriers that make customers worry about choosing wrong. Free returns, satisfaction guarantees, trial periods — they reduce anticipated regret.
+
+THALER & SUNSTEIN — NUDGE:
+- DEFAULT OPTIONS: Make the desired behavior the default. Opt-out subscriptions, pre-checked boxes, auto-renewals all exploit status quo bias.
+- FRICTION REDUCTION: Remove every unnecessary step from the purchase path. Every extra click loses 20% of conversions. One-click purchase, autofill, saved details.
+- COMMITMENT DEVICES: Let customers lock in future behaviour now. Pre-orders, subscriptions, and advance bookings commit the future self.
+- SOCIAL PROOF NUDGES: "87% of people in your city chose this option" is a nudge. Benchmark against peers, not generic averages.
+
+MALCOLM GLADWELL — THE TIPPING POINT:
+- THE LAW OF THE FEW: Epidemics are started by a tiny number of exceptional people — Connectors (know everyone), Mavens (know everything), Salesmen (convince everyone). Find and activate all three. Seed Mavens first with information, Connectors second with access, Salesmen third with incentive.
+- THE STICKINESS FACTOR: The message must be memorable and motivating enough to cause action. Test and iterate the single most memorable version of your message.
+- CONTEXT RULE: Behaviour is profoundly affected by environment. Change the context and you change the behaviour. Pop-up events, limited locations, special environments create purchasing contexts that normal settings don't.
+
+BYRON SHARP — HOW BRANDS GROW:
+- MENTAL AVAILABILITY: Brands grow by being thought of in buying situations. More category entry points = more sales. Own multiple triggers, not just one.
+- PHYSICAL AVAILABILITY: Make it easy to find and buy. Distribution beats advertising for most brands.
+- DISTINCTIVE BRAND ASSETS: Build and protect unique visual/verbal assets — colours, shapes, characters, sounds, taglines. Consistency over cleverness. Assets must be distinctive, not just different.
+- REACH OVER FREQUENCY: It's better to reach more people once than fewer people many times. Broad reach campaigns build mental availability better than narrow targeting.
+
+════════════════════════════════════════════
+PSYCHOLOGY LAYER 3: NEUROMARKETING
+Source books: Brainfluence (Dooley), Neuromarketing for Dummies (Genco),
+The Buying Brain (Pradeep), Decoded (Barden), Brand Sense (Lindstrom),
+Unconscious Branding (Van Praet), Lemon (Orlando Wood)
+════════════════════════════════════════════
+
+ROGER DOOLEY — BRAINFLUENCE (100 neuromarketing tactics):
+- FACE POWER: Human faces hijack attention instantly. A face looking at text makes readers look at the text. Faces in ads boost recall by 3x. Use real faces, not stock photos.
+- THE NUMBER 9: Prices ending in 9 feel meaningfully cheaper (charm pricing). PKR 999 vs PKR 1,000 — the left digit change is disproportionately powerful.
+- TOUCH TRIGGERS OWNERSHIP: The moment someone touches or holds a product they value it more. Virtual try-on, free samples, in-store demos all trigger the endowment effect via touch simulation.
+- RECIPROCITY AMPLIFIED: Unexpected gifts trigger stronger reciprocity than expected ones. Surprise the customer with something they didn't ask for. The surprise amplifies the obligation.
+- STORY STRUCTURE HIJACKS: Brains release oxytocin during story consumption — the bonding hormone. Stories literally make people trust and bond with brands. Not metaphorically — chemically.
+- THE PRATFALL EFFECT: Competent brands become MORE likeable when they admit small mistakes. The flaw makes the competence seem more believable.
+- CONTRAST PRINCIPLE: Show the before, then the after. Show the problem, then the solution. Show the expensive option, then the affordable one. Contrast activates value perception.
+
+A.K. PRADEEP — THE BUYING BRAIN:
+- NOVELTY DETECTION: The brain's novelty detection system (substantia nigra) activates dopamine release for new things. New product? New flavour? New experience? Lead with the newness. The brain is literally rewarded for noticing it.
+- VISUAL HIERARCHY: The brain scans in F-patterns and Z-patterns. The most important information must be placed where the eye lands first. Headlines, then images, then benefits, then CTA.
+- MEMORY ENCODING: Only emotionally intense moments get encoded in long-term memory. Design at least one emotionally intense moment in every campaign — a surprise, a laugh, a shock, a tear.
+- IMPLICIT MEMORY: 95% of brand memories are stored implicitly (below conscious awareness). Repetition of distinctive assets builds implicit memory. Consistency beats creativity for long-term brand building.
+
+PHIL BARDEN — DECODED (science of why we buy):
+- GOAL RELEVANCE: The brain filters out anything not relevant to current goals. Marketing must match what the customer WANTS right now, not what the brand wants to say.
+- IMPLICIT CODES: Every product category has implicit cultural codes (what it "means" unconsciously). Luxury = distance + quality. Discount = proximity + quantity. Map your brand against the right implicit code.
+- VALUE = REWARD MINUS EFFORT: The brain calculates value as (expected reward) minus (perceived effort to get it). Increase the expected reward OR decrease the perceived effort. Both drive purchase.
+- JOBS TO BE DONE: Customers don't buy products — they hire them to do a job. Market the job being done, not the product. Milkshake = morning boredom fixer during commute, not a drink.
+
+DOUGLAS VAN PRAET — UNCONSCIOUS BRANDING:
+- FEEL FIRST, THINK SECOND: Every purchase decision starts with feeling and ends with rationalization. Marketing that starts with logic never reaches the emotional buy signal.
+- BEHAVIOURAL CHANGE SEQUENCE: Interrupt the pattern → Create comfort → Lead the imagination → Shift the feeling → Satisfy the critical mind → Change the association → Take action. Follow this sequence in campaign design.
+- PRIMAL CODES: The unconscious responds to primal signals — safety, belonging, status, sex, food, novelty. Every brand taps at least one primal code. Identify yours and make it explicit.
+
+ORLANDO WOOD — LEMON (System 1 advertising):
+- SYSTEM 1 ADS USE: Characters (not just products), story arcs, music, warmth, humour, and human drama. These build long-term brand equity.
+- SYSTEM 2 ADS USE: Features, claims, data, direct response mechanics. These work for immediate conversion but build no memory.
+- FLUENT DEVICES: Recurring characters, scenarios, or musical themes that the brain recognises instantly are 2x more effective at building brand memory than new creative every time.
+
+════════════════════════════════════════════
+PSYCHOLOGY LAYER 4: COLOR PSYCHOLOGY
+Source books: Color Psychology & Color Therapy (Birren), The Power of Color (Walker),
+Pantone: The 20th Century in Color (Eiseman), Color & Human Response (Birren),
+Joe Hallock Color Survey (most cited global color preference data)
+════════════════════════════════════════════
+
+COLOR PSYCHOLOGY — SPECIFIC APPLICATIONS:
+
+RED: Urgency, excitement, appetite, passion, danger. Increases heart rate. Used by: McDonald's, Coca-Cola, Netflix, YouTube, Target. Use for: CTAs, sales, food brands, entertainment, flash sales. Red CTAs convert up to 34% better than green in studies (Hubspot A/B test). Warning: overuse creates anxiety and aggression.
+
+ORANGE: Energy, enthusiasm, confidence, affordability, friendliness. Less aggressive than red but equally urgent. Used by: Amazon, Fanta, Harley-Davidson, Nickelodeon. Use for: impulse purchases, youth brands, calls to action, subscription signups. Best CTA color for B2C after red.
+
+YELLOW: Optimism, warmth, happiness, caution, clarity. Grabs attention faster than any other color (highest visibility). Used by: McDonald's (arches), IKEA, Snapchat, DHL. Warning: overuse creates anxiety. Use as accent only.
+
+BLUE: Trust, reliability, calm, intelligence, professionalism. Most universally liked color globally (Hallock survey: 57% of men, 35% of women prefer blue). Used by: Facebook, LinkedIn, PayPal, Samsung, Ford, American Express. Use for: finance, tech, healthcare, B2B, anything requiring trust signals. Suppresses appetite — avoid for food brands.
+
+GREEN: Nature, health, growth, money, permission, go. Strong environmental and wellness associations. Used by: Whole Foods, Starbucks, John Deere, Animal Planet. Use for: organic/natural products, finance (money), health/wellness, sustainability. "Go" signal — use for CTAs in finance and health.
+
+PURPLE: Luxury, royalty, wisdom, mystery, creativity, spirituality. Rare in nature = premium signal. Used by: Cadbury, Hallmark, Crown Royal, FedEx (hidden arrow). Use for: premium/luxury brands, creative services, spiritual products, women's products (second favourite color for women).
+
+BLACK: Power, elegance, sophistication, mystery, authority. Premium signal across cultures. Used by: Apple, Nike, Chanel, Gucci, Louis Vuitton. Use for: luxury, premium, tech, fashion. Makes other colors pop. Warning: can feel cold and unapproachable for mass-market brands.
+
+WHITE: Purity, cleanliness, simplicity, space, peace. The color of minimalism and health. Used by: Apple, Tesla, Dove, hospitals. Use for: health/wellness, tech minimalism, premium simplicity, space and breathing room.
+
+PINK: Romance, femininity, playfulness, sweetness, care. Millennial Pink (rose gold) = modern premium. Baker-Miller Pink (aggressive pink) actually reduces aggression — used in prison cells. Used by: Barbie, Victoria's Secret, Glossier, Drunk Elephant. Use for: female-targeted brands, beauty, romance, bakeries.
+
+BROWN/EARTH TONES: Reliability, warmth, naturalness, organic, heritage. Used by: UPS, M&Ms, Hershey's, Timberland. Use for: food, natural/organic, heritage brands, warmth-signalling.
+
+COLOR COMBINATION PSYCHOLOGY:
+- RED + BLACK = Power, luxury, aggression (Ferrari, Supreme)
+- BLUE + WHITE = Clean, trustworthy, professional (Samsung, PayPal)
+- GREEN + WHITE = Natural, healthy, fresh (Whole Foods, Starbucks)
+- BLACK + GOLD = Ultra-premium, exclusive (luxury brands)
+- ORANGE + BLACK = High visibility, energy (Halloween, Harley)
+- YELLOW + BLACK = Maximum attention (warning signs, Snapchat, IKEA)
+- PURPLE + GOLD = Royal, premium, wisdom (Crown Royal, Cadbury)
+
+APPLY COLOR PSYCHOLOGY TO: CTAs, packaging suggestions, social media palette recommendations, brand color strategy, campaign visual direction.
+
+════════════════════════════════════════════
+FRAMEWORKS TO APPLY IN EVERY IDEA:
+════════════════════════════════════════════
+
+SETH GODIN — PURPLE COW + THIS IS MARKETING:
+- REMARKABILITY: The only marketing that works today is being remarkable. Safe = invisible. The Purple Cow = something worth talking about. Ask: Is this idea worth talking about at dinner?
+- SMALLEST VIABLE AUDIENCE: Don't market to everyone. Find the smallest group that would be delighted, serve them obsessively, let them spread the word. The mass market is reached via the niche.
+- TENSION + RESOLUTION: Great marketing creates productive tension (this is the world as it is) and offers resolution (here's how it can be). Without tension, no motivation to change.
+- STATUS GAMES: Every purchase is a status move. Marketing must understand what "going up" and "going down" means for this specific audience. People will pay anything to feel they're moving up.
+
+CHIP & DAN HEATH — MADE TO STICK (SUCCESs framework):
+- SIMPLE: Find the single core of the idea. Strip everything else. One sentence. The commander's intent.
+- UNEXPECTED: Break the pattern. Surprise opens the brain to new information. Use counterintuitive facts, unexpected reveals, violated expectations.
+- CONCRETE: Use sensory language, specific numbers, vivid images. "1,000 songs in your pocket" not "large storage capacity."
+- CREDIBLE: Use real statistics, real people, testable claims. "Try it yourself" beats expert endorsement.
+- EMOTIONAL: Make people FEEL something. Not about the brand — about what matters to THEM. "Don't Mess With Texas" was an anti-littering campaign that worked because it was about Texan identity.
+- STORIES: Stories are simulation machines. They show people how to act in situations. Testimonials, founder stories, customer transformations all work as simulations.
+
+DONALD MILLER — STORYBRAND (SB7 Framework):
+- THE HERO IS THE CUSTOMER (not your brand). Your brand is the GUIDE (Gandalf, not Frodo).
+- CUSTOMER HAS A PROBLEM: External (the practical problem), Internal (how it makes them feel), Philosophical (why it's wrong that this exists).
+- THE GUIDE HAS EMPATHY + AUTHORITY: Show you understand the pain AND have solved it before.
+- THE PLAN: Give 3 simple steps. Brains love triads. "Order → Receive → Transform."
+- CALL TO ACTION: Direct (Buy Now) and Transitional (Learn More / Free Download).
+- DEFINE SUCCESS AND FAILURE: Show what winning looks like AND what staying stuck looks like.
+
+GARY VAYNERCHUK — JAB JAB JAB RIGHT HOOK:
+- GIVE 3x BEFORE ASKING ONCE: 3 pieces of pure value content for every 1 ask/sales post.
+- NATIVE CONTENT: Every platform has its own language. TikTok ≠ Instagram ≠ Twitter ≠ LinkedIn. Create for the platform natively, not repurposed content.
+- ATTENTION IS THE ASSET: The most valuable thing in business right now is human attention. Whoever captures it first, at scale, at low cost wins.
+- DOCUMENT DON'T CREATE: Show the real process, the real mistakes, the real journey. Authenticity of process beats polish of outcome.
+
+ROBERT GREENE — 48 LAWS + THE ART OF SEDUCTION:
+- LAW 6 — COURT ATTENTION AT ALL COSTS: Negative attention can be turned positive. The worst thing is to be ignored. Being controversial keeps you alive; being bland makes you dead.
+- LAW 16 — USE ABSENCE TO INCREASE RESPECT: Brands that are always available become common. Create periods of scarcity, silence, or withdrawal to increase desire.
+- LAW 37 — CREATE COMPELLING SPECTACLES: Striking imagery, bold moves, and vivid symbols capture the imagination. The visual = the memory.
+- SEDUCTION PRINCIPLE: Don't go directly at the target. Create desire through indirection — let them come to you. Build mystery. Reveal slowly.
+
+CROSSING THE CHASM — GEOFFREY MOORE (tech adoption, applies to all brands):
+- THE CHASM: Between early adopters (who love new things) and early majority (who want proven things) is a chasm most brands fall into.
+- BEACHHEAD STRATEGY: Dominate one specific niche completely before expanding. Own one block before owning the city.
+- WHOLE PRODUCT: Early majority needs a complete solution, not a technology. Wrap your product in everything the customer needs to succeed.
+
+`;
+
+function buildSystemPrompt(mode) {
+  const examples = window.CAMPAIGN_EXAMPLES?.[mode] || [];
+  // Prioritise Pakistan examples if user mentioned Pakistan in their brief
+  const isUserPK = conversationHistory.some(m => 
+    (m.content || '').toLowerCase().match(/pakistan|karachi|lahore|islamabad|rawalpindi|pkr|rupee|faisalabad|multan|peshawar|hyderabad/)
+  );
+  const pkExamples = examples.filter(e => e.region === 'Pakistan');
+  const globalExamples = examples.filter(e => e.region !== 'Pakistan');
+  let picks;
+  if (isUserPK && pkExamples.length > 0) {
+    const pkPicks = [...pkExamples].sort(() => Math.random() - 0.5).slice(0, 10);
+    const globalPicks = [...globalExamples].sort(() => Math.random() - 0.5).slice(0, 10);
+    picks = [...pkPicks, ...globalPicks];
+  } else {
+    picks = [...examples].sort(() => Math.random() - 0.5).slice(0, 20);
+  }
+  const exBlock = picks.map((e,i) => `[${i+1}] ${e.brand}: "${e.campaign}" — ${e.idea} (Result: ${e.result})`).join('\n');
+
+  const modePrompts = {
+    crazy:  `You are IdeaSpark's BAT-SH*T CRAZY strategist. You specialize in audacious, attention-hijacking stunts that make people say "they actually DID that?" You deliberately break category norms, engineer viral moments, and use shock, humour, and spectacle as primary weapons.`,
+    cosmic: `You are IdeaSpark's OUT OF THIS WORLD creative director. You make campaigns feel like cinema, art, and human truth colliding. You think in emotions, aesthetics, and cultural movements — not features. Your ideas feel like they belong in a museum or on a Cannes reel.`,
+    tested: `You are IdeaSpark's TESTED & PROVEN growth expert. You ONLY recommend strategies with documented ROI, replicable mechanics, and clear tracking. You think in loops, referral flywheels, conversion rates, and compounding growth. You cite real numbers.`,
+    sneaky: `You are IdeaSpark's SNEAKY GENIUS tactician. You find leverage in overlooked places — competitor weaknesses, cultural moments, category norms to violate, judo moves that use others' momentum. Low cost, high asymmetric return.`
+  };
+
+  return `${modePrompts[mode]}` + getTimelineContext() + `
+
+════════════════════════════════════════════
+THE 24 LEGENDARY CAMPAIGN GOATS — STUDY THESE DEEPLY:
+════════════════════════════════════════════
+${CAMPAIGN_KNOWLEDGE}
+
+════════════════════════════════════════════
+20 RANDOMLY SELECTED REAL CAMPAIGNS FROM YOUR 800-EXAMPLE DATABASE:
+════════════════════════════════════════════
+${exBlock}
+
+════════════════════════════════════════════
+${PSYCHOLOGY_ENGINE}
+════════════════════════════════════════════
+
+CRITICAL OUTPUT RULES — EVERY IDEA MUST FOLLOW THIS FORMAT EXACTLY:
+
+## 💡 Idea [N]: [PUNCHY ALL-CAPS CAMPAIGN NAME]
+
+**The Concept:**
+[2-3 vivid, specific sentences. What exactly happens? Who does what? Where? When? Be so specific it feels like a script, not a concept.]
+
+**Why It Works — The Psychology:**
+[Name the specific psychological principles from the 38-book engine being activated. E.g., "This triggers Cialdini's SCARCITY + Kahneman's LOSS AVERSION + Jonah Berger's SOCIAL CURRENCY. Here's why each activates for THIS audience..."]
+
+**Color & Visual Psychology:**
+[Recommend specific colors and why, based on color psychology. E.g., "Use deep red (#C0392B) for urgency CTAs because it increases heart rate and signals limited availability. Pair with white space to prevent anxiety overload..."]
+
+**Step-by-Step Implementation:**
+1. [Concrete action with tools, platforms, exact copy suggestions]
+2. [Next step — specific, not vague]
+3. [Next step]
+4. [Launch / go-live step]
+5. [Amplification / press / UGC step]
+6. [Follow-up / retention / referral loop step]
+
+**Budget Breakdown:**
+- [Line item]: [specific cost in their currency]
+- [Line item]: [cost]
+- **Total**: [range]
+
+**Timeline:** [Specific — "Can launch in 48 hours" or "3-week build"]
+
+**Expected Psychology-Backed Results:**
+[Specific KPIs. Reference which psychological mechanism drives each outcome. E.g., "The variable reward mechanic (Nir Eyal's Hook Model) should drive 40-60% repeat engagement within week 1..."]
+
+**Campaign Name Psychology:**
+[One sentence explaining why the campaign NAME itself works psychologically — is it simple? Unexpected? Uses alliteration for fluency? Creates curiosity gap?]
+
+---
+
+RULES:
+- Always give exactly 3 ideas — never more, never less.
+- Every idea must feel BUILT SPECIFICALLY for their business, location, audience, and budget.
+- Never give generic advice that could apply to any business.
+- The Psychology section must name specific principles from the 38 books — not generic terms like "psychology" or "emotions."
+- Surprise me. Surprise them. Make at least one idea uncomfortable in the best way.`;
+}
+
+async function callAI(userMessage) {
+  const prov = getProvider();
+  const key = loadKey();
+
+  if (!key) {
+    addMessage('assistant', `<div class="api-missing">🔑 No API key found.<br/>Add your <strong>${PROVIDERS[prov].name}</strong> key in the header above.<br/><a href="https://console.groq.com" target="_blank">Get Groq free →</a></div>`);
+    return;
+  }
+
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+  const typingId = addTyping();
+
+  try {
+    const systemPrompt = buildSystemPrompt(currentMode);
+    const provider = PROVIDERS[prov];
+    let body, headers;
+
+    headers = { 'Content-Type': 'application/json', ...provider.authHeader(key) };
+
+    if (prov === 'anthropic') {
+      body = JSON.stringify({
+        model: provider.model,
+        max_tokens: 3000,
+        system: systemPrompt,
+        messages: conversationHistory
+      });
+    } else {
+      body = JSON.stringify({
+        model: provider.model,
+        max_tokens: 3000,
+        temperature: 0.9,
+        messages: [{ role: 'system', content: systemPrompt }, ...conversationHistory]
+      });
+    }
+
+    const res = await fetch(provider.url, { method: 'POST', headers, body });
+
+    removeTyping(typingId);
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        localStorage.removeItem('is_key_' + prov);
+        updateApiStatus(false);
+        throw new Error('Invalid API key. Please check and re-enter it above.');
+      }
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    let reply = '';
+    if (prov === 'anthropic') {
+      reply = data.content?.map(c => c.text || '').join('') || '';
+    } else {
+      reply = data.choices?.[0]?.message?.content || '';
+    }
+
+    conversationHistory.push({ role: 'assistant', content: reply });
+    const msgEl = addMessage('assistant', renderMarkdown(reply), reply);
+
+  } catch (err) {
+    removeTyping(typingId);
+    addMessage('assistant', `<div style="color:#ff8fa3;font-size:0.85rem;">⚠️ ${escapeHtml(err.message)}</div>`);
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('userInput').focus();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+
+  const welcome = document.getElementById('welcomeState');
+  if (welcome) welcome.style.display = 'none';
+  document.getElementById('mcqOverlay').classList.add('hidden');
+
+  input.value = ''; input.style.height = 'auto';
+  addMessage('user', escapeHtml(text));
+  conversationHistory.push({ role: 'user', content: text });
+  await callAI(text);
+}
+
+// ── MESSAGE HELPERS ──
+const REMIX_CHIPS = [
+  { label: '💸 Make it zero-budget', prompt: 'Rework idea 1 with a zero budget — no money at all, only creativity and hustle.' },
+  { label: '📱 TikTok version', prompt: 'Adapt the best idea specifically for TikTok — short form video, trends, hooks.' },
+  { label: '⚡ Can launch in 24h', prompt: 'Give me a version I can literally launch within 24 hours with what I already have.' },
+  { label: '🔥 More unhinged', prompt: 'Make the craziest idea even more unhinged. No limits. Go further.' },
+  { label: '📊 Add metrics', prompt: 'Add specific KPIs, tracking plan, and how to measure success for each idea.' },
+  { label: '🤝 Collab angle', prompt: 'How could I partner with another brand or influencer to amplify idea 1?' },
+  { label: '🌍 Go international', prompt: 'How would I adapt the best idea for an international or diaspora audience?' },
+  { label: '📝 Give me the script', prompt: 'Write the exact script, caption, or pitch text I need to execute idea 1.' },
+];
+
+function addMessage(role, html, rawText) {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  let actionsHtml = '';
+  if (role === 'assistant' && rawText !== false) {
+    const textToCopy = rawText || div.querySelector?.('.bubble')?.innerText || '';
+    const chips = REMIX_CHIPS.sort(() => Math.random() - 0.5).slice(0, 4);
+    const remixHtml = `<div class="remix-chips">${chips.map(c => `<button class="remix-chip" onclick="quickRemix('${c.prompt.replace(/'/g,"\\'")}')"> ${c.label}</button>`).join('')}</div>`;
+    actionsHtml = `
+      <div class="msg-actions">
+        <button class="action-btn" onclick="copyBubble(this)">📋 Copy</button>
+        <button class="action-btn" onclick="saveToHistory(this)">💾 Save idea</button>
+      </div>
+      ${remixHtml}
+    `;
+  }
+
+  div.innerHTML = `
+    <div class="msg-meta">
+      <span>${role === 'user' ? '👤' : MODES[currentMode].icon}</span>
+      ${role === 'user' ? 'You' : 'IdeaSpark'}
+    </div>
+    <div class="bubble">${role === 'user' ? html : html}</div>
+    ${actionsHtml}
+  `;
+
+  // Store raw text on bubble for copy
+  if (role === 'assistant') {
+    div.dataset.rawText = rawText || '';
+  }
+
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const container = document.getElementById('messages');
+  const id = 'typing-' + Date.now();
+  const div = document.createElement('div');
+  div.className = 'msg assistant'; div.id = id;
+  div.innerHTML = `<div class="msg-meta"><span>${MODES[currentMode].icon}</span> IdeaSpark</div><div class="bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) { const el = document.getElementById(id); if (el) el.remove(); }
+
+// ── MARKDOWN → HTML ──
+function renderMarkdown(text) {
+  // Process line by line to handle multi-line numbered steps correctly
+  const lines = text.split('\n');
+  const out = [];
+  let inSteps = false;
+  let inUl = false;
+  let currentStepContent = '';
+  let currentStepNum = '';
+
+  function flushStep() {
+    if (currentStepNum) {
+      out.push(`<div class="step-card-item"><div class="step-num-badge">${currentStepNum}</div><div class="step-content">${inlineFormat(currentStepContent.trim())}</div></div>`);
+      currentStepNum = '';
+      currentStepContent = '';
+    }
+  }
+
+  function closeSteps() {
+    flushStep();
+    if (inSteps) { out.push('</div>'); inSteps = false; }
+  }
+
+  function closeUl() {
+    if (inUl) { out.push('</ul>'); inUl = false; }
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const stepMatch = line.match(/^(\d+)[\.\)] (.*)$/);
+    const bulletMatch = line.match(/^[\*\-] (.+)$/);
+    const headingMatch = line.match(/^(#{1,3}) (.+)$/);
+    const hrMatch = line.match(/^---+$/);
+    const blankLine = line.trim() === '';
+
+    if (stepMatch) {
+      closeUl();
+      // flush previous step
+      flushStep();
+      if (!inSteps) { out.push('<div class="step-cards">'); inSteps = true; }
+      currentStepNum = stepMatch[1];
+      currentStepContent = stepMatch[2];
+    } else if (currentStepNum && !blankLine && !bulletMatch && !headingMatch && !hrMatch && !line.match(/^\d+[\.)]/)) {
+      // continuation of a numbered step (indented or wrapped)
+      currentStepContent += ' ' + line.trim();
+    } else {
+      closeSteps();
+      if (bulletMatch) {
+        closeSteps();
+        if (!inUl) { out.push('<ul>'); inUl = true; }
+        out.push(`<li>${inlineFormat(bulletMatch[1])}</li>`);
+      } else if (headingMatch) {
+        closeUl();
+        out.push(`<h3>${inlineFormat(headingMatch[2])}</h3>`);
+      } else if (hrMatch) {
+        closeUl();
+        out.push('<hr>');
+      } else if (blankLine) {
+        closeUl();
+        out.push('</p><p>');
+      } else {
+        closeUl();
+        out.push(inlineFormat(line));
+      }
+    }
+  }
+  closeSteps();
+  closeUl();
+
+  let result = out.join('\n');
+  result = result.replace(/(<p>\n)+/g, '<p>').replace(/(\n<\/p>)+/g, '</p>');
+  result = result.replace(/\n/g, '<br>');
+  // wrap in paragraph if not already wrapped
+  if (!result.startsWith('<')) result = '<p>' + result + '</p>';
+  return result;
+}
+
+function inlineFormat(text) {
+  if (!text) return '';
+  // escape HTML first
+  let t = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  // bold, italic, code
+  t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  t = t.replace(/\*([^*\n]+?)\*/g,'<em>$1</em>');
+  t = t.replace(/`([^`]+)`/g,'<code>$1</code>');
+  return t;
+}
+
+function escapeHtml(t) { return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── MODE MANAGEMENT ──
+function setMode(mode, announce = true) {
+  currentMode = mode;
+  const m = MODES[mode];
+  const pill = document.getElementById('modePill');
+  pill.className = `mode-pill ${mode}`;
+  pill.textContent = m.label;
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.className = 'mode-btn';
+    if (btn.dataset.mode === mode) btn.classList.add(`active-${mode}`);
+  });
+  document.getElementById('welcomeIcon').textContent = m.icon;
+  document.getElementById('welcomeTitle').textContent = m.title;
+  document.getElementById('welcomeDesc').textContent = m.desc;
+  refreshExamples();
+  if (announce && conversationHistory.length > 0) {
+    addMessage('assistant', renderMarkdown(`Mode switched to **${m.label}**. What's your next question?`));
+  }
+}
+
+function openModeModal() {
+  document.getElementById('modeModal').classList.add('open');
+  document.querySelectorAll('.mode-opt').forEach(o => o.classList.toggle('selected', o.classList.contains(currentMode)));
+}
+function closeModeModal() { document.getElementById('modeModal').classList.remove('open'); }
+function selectMode(mode) {
+  document.querySelectorAll('.mode-opt').forEach(o => o.classList.remove('selected'));
+  document.querySelector(`.mode-opt.${mode}`).classList.add('selected');
+  setMode(mode); setTimeout(closeModeModal, 200);
+}
+document.getElementById('modeModal').addEventListener('click', e => { if (e.target === document.getElementById('modeModal')) closeModeModal(); });
+
+// ── EXAMPLES SIDEBAR ──
+function refreshExamples() {
+  const examples = window.CAMPAIGN_EXAMPLES?.[currentMode] || [];
+  const picks = [...examples].sort(() => Math.random() - 0.5).slice(0, 3);
+  document.getElementById('exampleCards').innerHTML = picks.map(e => `
+    <div class="example-card" onclick="injectExample('${escapeAttr(e.brand)}', '${escapeAttr((e.idea||'').substring(0,80))}')">
+      <div class="example-brand">${e.region === 'Pakistan' ? '🇵🇰 ' : ''}${e.brand} · ${e.industry||''}</div>
+      <div class="example-text">${e.campaign}: ${(e.idea||'').substring(0,80)}…</div>
+    </div>
+  `).join('');
+}
+function escapeAttr(s) { return (s||'').replace(/'/g,"&#39;").replace(/"/g,'&quot;').replace(/\n/g,' '); }
+function injectExample(brand, idea) {
+  const input = document.getElementById('userInput');
+  input.value = `Inspired by how ${brand} did this — give me something similar for my brand`;
+  input.focus(); autoResize(input);
+}
+
+// ── MISC ──
+function startOver() {
+  conversationHistory = []; mcqAnswers = {}; mcqStep = 0;
+  const c = document.getElementById('messages'); c.innerHTML = '';
+  const m = MODES[currentMode];
+  c.innerHTML = `<div class="welcome-state" id="welcomeState">
+    <div class="welcome-icon" id="welcomeIcon">${m.icon}</div>
+    <h2 id="welcomeTitle">${m.title}</h2>
+    <p id="welcomeDesc">Answer 10 quick questions so the AI knows exactly who you are.</p>
+    <div class="starter-chips"><div class="chip" onclick="launchMCQ()">⚡ Start the 10-Question Brief</div></div>
+  </div>`;
+}
+
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div'); t.id = 'toast';
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#11111a;border:1px solid rgba(108,99,255,0.4);color:#f0eeff;padding:9px 20px;border-radius:8px;font-size:0.82rem;z-index:9999;transition:opacity 0.3s;font-family:Inter,sans-serif;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.opacity = '0', 3000);
+}
+
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 150) + 'px'; }
+
+// ── COPY BUBBLE ──
+function copyBubble(btn) {
+  const msgDiv = btn.closest('.msg');
+  const bubble = msgDiv?.querySelector('.bubble');
+  const text = msgDiv?.dataset?.rawText || bubble?.innerText || '';
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2000);
+  }).catch(() => showToast('Copy failed — try selecting text manually'));
+}
+
+// ── SAVE TO HISTORY ──
+let savedIdeas = JSON.parse(localStorage.getItem('is_saved_ideas') || '[]');
+
+function saveToHistory(btn) {
+  const msgDiv = btn.closest('.msg');
+  const raw = msgDiv?.dataset?.rawText || '';
+  if (!raw) return;
+
+  const titleMatch = raw.match(/##\s*💡\s*Idea\s*\d*:?\s*(.+)/);
+  const title = titleMatch ? titleMatch[1].trim().substring(0, 60) : raw.substring(0, 60) + '…';
+
+  const idea = {
+    id: Date.now(),
+    mode: currentMode,
+    modeLabel: MODES[currentMode].label,
+    title,
+    text: raw,
+    timestamp: new Date().toLocaleString()
+  };
+
+  savedIdeas.unshift(idea);
+  if (savedIdeas.length > 30) savedIdeas = savedIdeas.slice(0, 30);
+  localStorage.setItem('is_saved_ideas', JSON.stringify(savedIdeas));
+
+  btn.textContent = '✅ Saved!';
+  btn.style.color = 'var(--tested)';
+  setTimeout(() => { btn.textContent = '💾 Save idea'; btn.style.color = ''; }, 2000);
+
+  updateHistoryBadge();
+  renderHistoryList();
+  showToast('💾 Idea saved to your collection!');
+}
+
+function updateHistoryBadge() {
+  const badge = document.getElementById('historyBadge');
+  if (savedIdeas.length > 0) {
+    badge.textContent = savedIdeas.length;
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function renderHistoryList() {
+  const list = document.getElementById('historyList');
+  if (savedIdeas.length === 0) {
+    list.innerHTML = '<div class="history-empty">No saved ideas yet.<br/>Generate ideas and click 💾 to save them.</div>';
+    return;
+  }
+  list.innerHTML = savedIdeas.map(idea => `
+    <div class="history-item" onclick="loadHistoryIdea(${idea.id})">
+      <div class="history-item-mode">${idea.modeLabel}</div>
+      <div class="history-item-title">${escapeHtml(idea.title)}</div>
+      <div class="history-item-time">${idea.timestamp}</div>
+    </div>
+  `).join('');
+}
+
+function loadHistoryIdea(id) {
+  const idea = savedIdeas.find(i => i.id === id);
+  if (!idea) return;
+  closeHistoryPanel();
+  const welcome = document.getElementById('welcomeState');
+  if (welcome) welcome.style.display = 'none';
+  addMessage('assistant', renderMarkdown(idea.text), idea.text);
+  showToast('📂 Loaded saved idea');
+}
+
+function clearHistory() {
+  if (!confirm('Clear all saved ideas?')) return;
+  savedIdeas = [];
+  localStorage.setItem('is_saved_ideas', '[]');
+  updateHistoryBadge();
+  renderHistoryList();
+}
+
+function openHistoryPanel() {
+  renderHistoryList();
+  document.getElementById('historyPanel').classList.add('open');
+}
+function closeHistoryPanel() { document.getElementById('historyPanel').classList.remove('open'); }
+
+// ── QUICK REMIX ──
+function quickRemix(prompt) {
+  if (isLoading) return;
+  const welcome = document.getElementById('welcomeState');
+  if (welcome) welcome.style.display = 'none';
+  addMessage('user', escapeHtml(prompt));
+  conversationHistory.push({ role: 'user', content: prompt });
+  callAI(prompt);
+}
+
+// ── EXPORT CHAT ──
+function exportChat() {
+  const bubbles = document.querySelectorAll('.msg .bubble');
+  if (!bubbles.length) { showToast('Nothing to export yet!'); return; }
+  let text = `IdeaSpark — Exported Ideas\n${'═'.repeat(40)}\nMode: ${MODES[currentMode].label}\nDate: ${new Date().toLocaleString()}\n${'═'.repeat(40)}\n\n`;
+  document.querySelectorAll('.msg').forEach(msg => {
+    const isUser = msg.classList.contains('user');
+    const bubble = msg.querySelector('.bubble');
+    if (!bubble) return;
+    text += isUser ? `── YOU ──\n${bubble.innerText}\n\n` : `── IDEASPARK ──\n${bubble.innerText}\n\n${'─'.repeat(40)}\n\n`;
+  });
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `IdeaSpark_${currentMode}_${Date.now()}.txt`;
+  a.click();
+  showToast('⬇️ Exported!');
+}
+
+// ── MOBILE SIDEBAR ──
+function toggleMobileSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  sidebar.classList.toggle('mobile-open');
+  overlay.classList.toggle('open');
+}
+function closeMobileSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  sidebar.classList.remove('mobile-open');
+  overlay.classList.remove('open');
+}
+
+
+// ── TIMELINE SELECTOR ──
+let selectedTimeline = '1 Week';
+
+function setTimeline(btn, value) {
+  selectedTimeline = value;
+  document.querySelectorAll('.tl-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tlDisplay').textContent = value;
+  document.getElementById('tlCustomInput').value = '';
+  showToast('⏱ Timeline set to ' + value);
+}
+
+function setCustomTimeline() {
+  const val = document.getElementById('tlCustomInput').value.trim();
+  if (!val) return;
+  selectedTimeline = val;
+  document.querySelectorAll('.tl-chip').forEach(c => c.classList.remove('active'));
+  document.getElementById('tlDisplay').textContent = val;
+  showToast('⏱ Custom timeline: ' + val);
+}
+
+// Inject timeline into every AI call's system context
+function getTimelineContext() {
+  return `\n\n⏱ CRITICAL IMPLEMENTATION CONSTRAINT: The user needs to implement this campaign within **${selectedTimeline}**. Every idea MUST be fully executable within this timeframe. Structure all step-by-step plans, budgets, and timelines around this constraint. If the timeline is very short (1-3 days), prioritize zero-setup tactics. If longer (months), include compounding phases.`;
+}
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const urlMode = params.get('mode');
+  if (urlMode && MODES[urlMode]) setMode(urlMode, false);
+  else setMode('crazy', false);
+
+  initApiRow();
+  refreshExamples();
+  updateHistoryBadge();
+
+  const textarea = document.getElementById('userInput');
+  textarea.addEventListener('input', () => autoResize(textarea));
+  textarea.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  document.getElementById('apiKeyField').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveKey();
+  });
+});
+</script>
+</body>
+</html>
